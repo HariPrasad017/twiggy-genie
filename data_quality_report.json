@@ -1,0 +1,1317 @@
+{
+  "before_counts": {
+    "restaurants": 120,
+    "dishes": 3000,
+    "intents": 40
+  },
+  "after_counts": {
+    "restaurants": 120,
+    "dishes": 3000,
+    "intents": 40
+  },
+  "quarantined": {
+    "restaurants": 0,
+    "dishes": 0
+  },
+  "transformations": {
+    "whitespace_trimmed": 0,
+    "cuisine_normalized": 0,
+    "allergen_normalized": 296
+  },
+  "duplicate_resolution": {
+    "duplicate_dish_ids_removed": 0,
+    "cross_restaurant_shared_names_retained": 2770,
+    "variant_dishes_retained": 2304,
+    "same_restaurant_exact_duplicates": 882
+  },
+  "quality_report": {
+    "files": {
+      "restaurants.json": {
+        "total_records": 120,
+        "fields": [
+          "id",
+          "name",
+          "city",
+          "cuisine",
+          "description",
+          "lat",
+          "lng",
+          "rating",
+          "open_hours",
+          "is_open",
+          "price_band"
+        ],
+        "null_counts": {},
+        "empty_string_counts": {},
+        "whitespace_only_counts": {},
+        "leading_trailing_whitespace_counts": {},
+        "duplicate_ids": [],
+        "duplicate_names": [],
+        "closed_restaurants": 9,
+        "invalid_types": [],
+        "cuisine_distribution": {
+          "Biryani": 14,
+          "Chinese": 15,
+          "Desserts": 13,
+          "Healthy": 15,
+          "North Indian": 15,
+          "Seafood": 15,
+          "South Indian": 18,
+          "Street Food": 15
+        },
+        "city_distribution": {
+          "Bengaluru": 20,
+          "Chennai": 20,
+          "Delhi": 20,
+          "Hyderabad": 20,
+          "Mumbai": 20,
+          "Pune": 20
+        }
+      },
+      "dishes.json": {
+        "total_records": 3000,
+        "fields": [
+          "id",
+          "restaurant_id",
+          "name",
+          "veg_type",
+          "jain_friendly",
+          "spice_level",
+          "allergens",
+          "price",
+          "prep_minutes",
+          "rating"
+        ],
+        "null_counts": {},
+        "empty_string_counts": {},
+        "empty_allergen_list_count": 875,
+        "whitespace_only_counts": {},
+        "leading_trailing_whitespace_counts": {},
+        "duplicate_ids": [],
+        "same_restaurant_duplicate_dish_names": {
+          "R001": [
+            "Rava Upma",
+            "Medu Vada",
+            "Chettinad Chicken (Special)",
+            "Masala Dosa (Combo)",
+            "Idli Sambar (Regular)",
+            "Lemon Rice (Special)"
+          ],
+          "R002": [
+            "Chettinad Chicken",
+            "Medu Vada",
+            "Rava Upma (Large)",
+            "Idli Sambar (Large)",
+            "Chettinad Chicken (Large)",
+            "Masala Dosa (Regular)",
+            "Mysore Masala Dosa (Special)"
+          ],
+          "R003": [
+            "Chilli Paneer",
+            "Veg Manchurian (Special)",
+            "Veg Hakka Noodles (Combo)",
+            "Schezwan Fried Rice (Combo)",
+            "Veg Hakka Noodles (Large)"
+          ],
+          "R004": [
+            "Egg Biryani",
+            "Paneer Biryani",
+            "Mutton Biryani (Large)",
+            "Hyderabadi Chicken Biryani (Combo)",
+            "Hyderabadi Chicken Biryani (Large)",
+            "Egg Biryani (Special)",
+            "Paneer Biryani (Special)",
+            "Veg Dum Biryani (Regular)"
+          ],
+          "R005": [
+            "Pav Bhaji",
+            "Dabeli (Special)",
+            "Bhel Puri (Combo)",
+            "Pani Puri (Large)",
+            "Chicken Kathi Roll (Large)",
+            "Chicken Kathi Roll (Large)",
+            "Chicken Kathi Roll (Large)",
+            "Vada Pav (Regular)",
+            "Pav Bhaji (Combo)"
+          ],
+          "R006": [
+            "Sprouts Chaat",
+            "Paneer Tikka Salad",
+            "Millet Khichdi (Regular)",
+            "Quinoa Salad (Regular)",
+            "Millet Khichdi (Special)",
+            "Sprouts Chaat (Special)",
+            "Paneer Tikka Salad (Special)"
+          ],
+          "R007": [
+            "Rasmalai",
+            "Fruit Custard",
+            "Fruit Custard",
+            "Gulab Jamun (Regular)",
+            "Peanut Chikki (Large)",
+            "Gulab Jamun (Regular)",
+            "Chocolate Brownie (Special)",
+            "Rasmalai (Combo)",
+            "Fruit Custard (Regular)",
+            "Fruit Custard (Regular)"
+          ],
+          "R008": [
+            "Bhel Puri",
+            "Dabeli",
+            "Pani Puri (Large)",
+            "Bhel Puri (Combo)"
+          ],
+          "R009": [
+            "Jeera Rice",
+            "Dal Makhani",
+            "Jeera Rice",
+            "Aloo Paratha (Large)",
+            "Chole Bhature (Regular)"
+          ],
+          "R010": [
+            "Chettinad Chicken",
+            "Medu Vada",
+            "Mysore Masala Dosa (Regular)",
+            "Idli Sambar (Combo)"
+          ],
+          "R011": [
+            "Veg Manchurian",
+            "Chilli Paneer",
+            "Chilli Paneer (Large)",
+            "Schezwan Fried Rice (Combo)",
+            "Veg Manchurian (Combo)",
+            "Veg Hakka Noodles (Regular)"
+          ],
+          "R012": [
+            "Hyderabadi Chicken Biryani",
+            "Veg Dum Biryani",
+            "Paneer Biryani (Regular)",
+            "Mutton Biryani (Large)",
+            "Egg Biryani (Special)",
+            "Veg Dum Biryani (Large)",
+            "Hyderabadi Chicken Biryani (Regular)",
+            "Egg Biryani (Special)",
+            "Veg Dum Biryani (Large)"
+          ],
+          "R013": [
+            "Chicken Kathi Roll",
+            "Pav Bhaji (Special)",
+            "Dabeli (Combo)",
+            "Vada Pav (Special)",
+            "Vada Pav (Special)",
+            "Pani Puri (Combo)",
+            "Dabeli (Combo)"
+          ],
+          "R014": [
+            "Millet Khichdi",
+            "Grilled Chicken Bowl",
+            "Millet Khichdi",
+            "Sprouts Chaat (Special)",
+            "Quinoa Salad (Regular)",
+            "Paneer Tikka Salad (Large)",
+            "Quinoa Salad (Regular)",
+            "Sprouts Chaat (Special)",
+            "Grilled Chicken Bowl (Special)",
+            "Paneer Tikka Salad (Combo)",
+            "Grilled Chicken Bowl (Special)",
+            "Grilled Chicken Bowl (Special)",
+            "Millet Khichdi (Large)"
+          ],
+          "R015": [
+            "Fish Fry",
+            "Veg Thali (Coastal) (Special)",
+            "Crab Masala (Special)",
+            "Prawn Curry (Regular)",
+            "Fish Fry (Combo)",
+            "Veg Thali (Coastal) (Regular)",
+            "Prawn Curry (Special)",
+            "Crab Masala (Combo)"
+          ],
+          "R016": [
+            "Prawn Curry",
+            "Crab Masala (Special)",
+            "Crab Masala (Special)",
+            "Fish Fry (Special)",
+            "Veg Thali (Coastal) (Regular)",
+            "Prawn Curry (Special)",
+            "Prawn Curry (Special)",
+            "Veg Thali (Coastal) (Regular)",
+            "Veg Thali (Coastal) (Combo)",
+            "Crab Masala (Large)"
+          ],
+          "R017": [
+            "Jeera Rice",
+            "Butter Chicken (Special)",
+            "Rogan Josh (Large)",
+            "Aloo Paratha (Combo)",
+            "Dal Makhani (Combo)"
+          ],
+          "R018": [
+            "Lemon Rice",
+            "Chettinad Chicken",
+            "Rava Upma",
+            "Mysore Masala Dosa (Combo)",
+            "Mysore Masala Dosa (Combo)",
+            "Masala Dosa (Large)",
+            "Idli Sambar (Regular)",
+            "Masala Dosa (Large)",
+            "Medu Vada (Combo)",
+            "Rava Upma (Combo)"
+          ],
+          "R019": [
+            "Schezwan Fried Rice",
+            "Schezwan Fried Rice",
+            "Veg Hakka Noodles",
+            "Veg Manchurian (Special)",
+            "Egg Fried Rice (Large)",
+            "Veg Hakka Noodles (Regular)"
+          ],
+          "R020": [
+            "Hyderabadi Chicken Biryani",
+            "Egg Biryani",
+            "Veg Dum Biryani (Large)",
+            "Paneer Biryani (Special)",
+            "Egg Biryani (Large)",
+            "Egg Biryani (Combo)"
+          ],
+          "R021": [
+            "Pani Puri (Combo)",
+            "Vada Pav (Special)",
+            "Bhel Puri (Special)",
+            "Bhel Puri (Special)"
+          ],
+          "R022": [
+            "Veg Thali (Coastal)",
+            "Crab Masala (Special)",
+            "Fish Fry (Large)",
+            "Crab Masala (Special)",
+            "Prawn Curry (Large)",
+            "Veg Thali (Coastal) (Large)",
+            "Crab Masala (Combo)",
+            "Prawn Curry (Special)",
+            "Veg Thali (Coastal) (Regular)"
+          ],
+          "R023": [
+            "Rasmalai",
+            "Rasmalai",
+            "Rasmalai",
+            "Chocolate Brownie (Special)",
+            "Gulab Jamun (Regular)",
+            "Chocolate Brownie (Special)",
+            "Fruit Custard (Regular)",
+            "Peanut Chikki (Regular)",
+            "Gulab Jamun (Combo)",
+            "Fruit Custard (Regular)",
+            "Peanut Chikki (Regular)",
+            "Rasmalai (Regular)"
+          ],
+          "R024": [
+            "Crab Masala",
+            "Crab Masala",
+            "Prawn Curry (Special)",
+            "Fish Fry (Regular)",
+            "Crab Masala (Combo)",
+            "Veg Thali (Coastal) (Special)",
+            "Crab Masala (Special)",
+            "Veg Thali (Coastal) (Combo)",
+            "Prawn Curry (Combo)",
+            "Fish Fry (Combo)",
+            "Fish Fry (Regular)"
+          ],
+          "R025": [
+            "Kadai Paneer",
+            "Dal Makhani",
+            "Jeera Rice (Combo)",
+            "Butter Chicken (Large)",
+            "Rogan Josh (Combo)",
+            "Chole Bhature (Regular)"
+          ],
+          "R026": [
+            "Lemon Rice",
+            "Mysore Masala Dosa",
+            "Masala Dosa (Combo)",
+            "Rava Upma (Special)",
+            "Medu Vada (Special)",
+            "Idli Sambar (Regular)"
+          ],
+          "R027": [
+            "Veg Hakka Noodles",
+            "Schezwan Fried Rice",
+            "Kung Pao Chicken (Combo)",
+            "Chilli Paneer (Large)",
+            "Veg Manchurian (Large)"
+          ],
+          "R028": [
+            "Mutton Biryani",
+            "Paneer Biryani (Combo)",
+            "Egg Biryani (Large)",
+            "Veg Dum Biryani (Special)",
+            "Mutton Biryani (Regular)",
+            "Paneer Biryani (Combo)",
+            "Hyderabadi Chicken Biryani (Combo)",
+            "Veg Dum Biryani (Special)",
+            "Mutton Biryani (Combo)",
+            "Hyderabadi Chicken Biryani (Large)"
+          ],
+          "R029": [
+            "Rava Upma",
+            "Lemon Rice",
+            "Mysore Masala Dosa (Special)",
+            "Mysore Masala Dosa (Special)",
+            "Medu Vada (Large)",
+            "Mysore Masala Dosa (Special)",
+            "Masala Dosa (Special)"
+          ],
+          "R030": [
+            "Quinoa Salad",
+            "Quinoa Salad",
+            "Paneer Tikka Salad (Combo)",
+            "Grilled Chicken Bowl (Combo)",
+            "Grilled Chicken Bowl (Combo)",
+            "Quinoa Salad (Large)",
+            "Quinoa Salad (Large)",
+            "Sprouts Chaat (Large)",
+            "Millet Khichdi (Regular)",
+            "Quinoa Salad (Large)"
+          ],
+          "R031": [
+            "Fruit Custard",
+            "Rasmalai (Special)",
+            "Fruit Custard (Regular)",
+            "Peanut Chikki (Large)"
+          ],
+          "R032": [
+            "Fish Fry",
+            "Crab Masala (Special)",
+            "Prawn Curry (Large)",
+            "Veg Thali (Coastal) (Special)",
+            "Crab Masala (Special)",
+            "Prawn Curry (Large)",
+            "Veg Thali (Coastal) (Combo)",
+            "Fish Fry (Combo)",
+            "Crab Masala (Large)"
+          ],
+          "R033": [
+            "Paneer Butter Masala",
+            "Dal Makhani",
+            "Kadai Paneer (Regular)",
+            "Aloo Paratha (Special)"
+          ],
+          "R034": [
+            "Mysore Masala Dosa",
+            "Idli Sambar",
+            "Rava Upma",
+            "Medu Vada (Large)",
+            "Chettinad Chicken (Large)",
+            "Masala Dosa (Special)",
+            "Rava Upma (Special)"
+          ],
+          "R035": [
+            "Veg Hakka Noodles",
+            "Schezwan Fried Rice",
+            "Egg Fried Rice",
+            "Veg Manchurian (Special)",
+            "Egg Fried Rice (Regular)",
+            "Chilli Paneer (Large)",
+            "Veg Manchurian (Special)",
+            "Schezwan Fried Rice (Large)",
+            "Kung Pao Chicken (Combo)",
+            "Kung Pao Chicken (Combo)"
+          ],
+          "R036": [
+            "Egg Biryani",
+            "Veg Dum Biryani",
+            "Mutton Biryani (Regular)",
+            "Hyderabadi Chicken Biryani (Combo)",
+            "Hyderabadi Chicken Biryani (Large)",
+            "Egg Biryani (Regular)",
+            "Paneer Biryani (Large)",
+            "Veg Dum Biryani (Combo)"
+          ],
+          "R037": [
+            "Dabeli (Regular)",
+            "Bhel Puri (Large)",
+            "Chicken Kathi Roll (Combo)",
+            "Dabeli (Regular)",
+            "Pav Bhaji (Large)"
+          ],
+          "R038": [
+            "Paneer Tikka Salad",
+            "Grilled Chicken Bowl",
+            "Sprouts Chaat (Combo)",
+            "Sprouts Chaat (Combo)",
+            "Paneer Tikka Salad (Combo)",
+            "Quinoa Salad (Large)",
+            "Millet Khichdi (Regular)",
+            "Paneer Tikka Salad (Combo)",
+            "Grilled Chicken Bowl (Large)",
+            "Quinoa Salad (Special)"
+          ],
+          "R039": [
+            "Gulab Jamun",
+            "Fruit Custard (Regular)",
+            "Chocolate Brownie (Regular)",
+            "Peanut Chikki (Large)",
+            "Gulab Jamun (Regular)"
+          ],
+          "R040": [
+            "Fish Fry",
+            "Prawn Curry",
+            "Veg Thali (Coastal) (Regular)",
+            "Fish Fry (Special)",
+            "Prawn Curry (Regular)",
+            "Crab Masala (Special)",
+            "Veg Thali (Coastal) (Regular)",
+            "Prawn Curry (Combo)",
+            "Crab Masala (Regular)"
+          ],
+          "R041": [
+            "Kadai Paneer",
+            "Chole Bhature",
+            "Aloo Paratha (Special)",
+            "Jeera Rice (Large)",
+            "Rogan Josh (Combo)",
+            "Paneer Butter Masala (Regular)",
+            "Kadai Paneer (Regular)"
+          ],
+          "R042": [
+            "Idli Sambar",
+            "Mysore Masala Dosa",
+            "Idli Sambar (Regular)",
+            "Masala Dosa (Special)",
+            "Chettinad Chicken (Combo)",
+            "Rava Upma (Large)",
+            "Medu Vada (Combo)"
+          ],
+          "R043": [
+            "Jeera Rice",
+            "Dal Makhani",
+            "Butter Chicken",
+            "Chole Bhature (Combo)"
+          ],
+          "R044": [
+            "Veg Dum Biryani",
+            "Mutton Biryani (Large)",
+            "Egg Biryani (Large)",
+            "Hyderabadi Chicken Biryani (Large)",
+            "Veg Dum Biryani (Special)",
+            "Paneer Biryani (Combo)",
+            "Veg Dum Biryani (Combo)"
+          ],
+          "R045": [
+            "Dabeli",
+            "Vada Pav",
+            "Vada Pav",
+            "Bhel Puri (Combo)",
+            "Pani Puri (Combo)",
+            "Chicken Kathi Roll (Combo)",
+            "Dabeli (Large)"
+          ],
+          "R046": [
+            "Quinoa Salad",
+            "Quinoa Salad (Combo)",
+            "Sprouts Chaat (Special)",
+            "Millet Khichdi (Combo)",
+            "Grilled Chicken Bowl (Large)",
+            "Grilled Chicken Bowl (Large)",
+            "Sprouts Chaat (Combo)",
+            "Paneer Tikka Salad (Special)"
+          ],
+          "R047": [
+            "Gulab Jamun",
+            "Chocolate Brownie (Large)",
+            "Peanut Chikki (Large)",
+            "Rasmalai (Large)",
+            "Rasmalai (Large)",
+            "Fruit Custard (Regular)",
+            "Gulab Jamun (Large)",
+            "Rasmalai (Large)"
+          ],
+          "R048": [
+            "Fish Fry",
+            "Veg Thali (Coastal) (Combo)",
+            "Prawn Curry (Regular)",
+            "Veg Thali (Coastal) (Combo)",
+            "Fish Fry (Special)",
+            "Crab Masala (Regular)",
+            "Fish Fry (Special)",
+            "Crab Masala (Combo)"
+          ],
+          "R049": [
+            "Jeera Rice",
+            "Jeera Rice (Large)",
+            "Rogan Josh (Special)"
+          ],
+          "R050": [
+            "Pani Puri",
+            "Dabeli",
+            "Vada Pav (Regular)",
+            "Chicken Kathi Roll (Regular)",
+            "Chicken Kathi Roll (Regular)",
+            "Bhel Puri (Combo)"
+          ],
+          "R051": [
+            "Egg Fried Rice",
+            "Schezwan Fried Rice",
+            "Chilli Paneer (Combo)",
+            "Egg Fried Rice (Special)",
+            "Kung Pao Chicken (Large)",
+            "Schezwan Fried Rice (Large)",
+            "Veg Hakka Noodles (Large)",
+            "Veg Manchurian (Special)",
+            "Veg Hakka Noodles (Large)"
+          ],
+          "R052": [
+            "Mutton Biryani",
+            "Mutton Biryani",
+            "Paneer Biryani",
+            "Hyderabadi Chicken Biryani (Large)",
+            "Veg Dum Biryani (Regular)",
+            "Hyderabadi Chicken Biryani (Large)",
+            "Veg Dum Biryani (Large)",
+            "Egg Biryani (Special)",
+            "Mutton Biryani (Regular)",
+            "Paneer Biryani (Special)"
+          ],
+          "R053": [
+            "Vada Pav",
+            "Chicken Kathi Roll",
+            "Vada Pav (Special)",
+            "Pani Puri (Large)",
+            "Pani Puri (Large)"
+          ],
+          "R054": [
+            "Paneer Tikka Salad",
+            "Quinoa Salad (Regular)",
+            "Millet Khichdi (Special)",
+            "Quinoa Salad (Special)",
+            "Grilled Chicken Bowl (Regular)",
+            "Paneer Tikka Salad (Special)",
+            "Grilled Chicken Bowl (Regular)",
+            "Sprouts Chaat (Large)"
+          ],
+          "R055": [
+            "Fruit Custard",
+            "Gulab Jamun",
+            "Chocolate Brownie (Regular)",
+            "Peanut Chikki (Combo)",
+            "Rasmalai (Large)",
+            "Rasmalai (Large)",
+            "Fruit Custard (Regular)",
+            "Gulab Jamun (Combo)"
+          ],
+          "R056": [
+            "Crab Masala",
+            "Prawn Curry (Regular)",
+            "Fish Fry (Large)",
+            "Veg Thali (Coastal) (Regular)",
+            "Crab Masala (Special)",
+            "Prawn Curry (Regular)",
+            "Fish Fry (Combo)",
+            "Veg Thali (Coastal) (Combo)",
+            "Prawn Curry (Combo)",
+            "Fish Fry (Special)"
+          ],
+          "R057": [
+            "Grilled Chicken Bowl",
+            "Quinoa Salad (Large)",
+            "Sprouts Chaat (Special)",
+            "Paneer Tikka Salad (Special)",
+            "Paneer Tikka Salad (Special)",
+            "Sprouts Chaat (Special)",
+            "Grilled Chicken Bowl (Special)",
+            "Millet Khichdi (Regular)",
+            "Quinoa Salad (Regular)"
+          ],
+          "R058": [
+            "Chettinad Chicken",
+            "Rava Upma",
+            "Lemon Rice",
+            "Masala Dosa (Large)",
+            "Mysore Masala Dosa (Special)",
+            "Chettinad Chicken (Combo)",
+            "Mysore Masala Dosa (Large)",
+            "Idli Sambar (Regular)"
+          ],
+          "R059": [
+            "Egg Fried Rice",
+            "Egg Fried Rice",
+            "Chilli Paneer (Combo)",
+            "Kung Pao Chicken (Combo)",
+            "Veg Manchurian (Special)",
+            "Schezwan Fried Rice (Special)",
+            "Kung Pao Chicken (Combo)",
+            "Veg Hakka Noodles (Special)"
+          ],
+          "R060": [
+            "Veg Dum Biryani",
+            "Paneer Biryani",
+            "Hyderabadi Chicken Biryani (Special)",
+            "Hyderabadi Chicken Biryani (Special)",
+            "Egg Biryani (Regular)",
+            "Mutton Biryani (Large)",
+            "Paneer Biryani (Regular)",
+            "Veg Dum Biryani (Combo)"
+          ],
+          "R061": [
+            "Chicken Kathi Roll",
+            "Dabeli",
+            "Chicken Kathi Roll (Combo)",
+            "Bhel Puri (Large)",
+            "Pani Puri (Regular)",
+            "Vada Pav (Combo)"
+          ],
+          "R062": [
+            "Grilled Chicken Bowl",
+            "Quinoa Salad (Special)",
+            "Millet Khichdi (Combo)",
+            "Grilled Chicken Bowl (Regular)",
+            "Millet Khichdi (Combo)",
+            "Grilled Chicken Bowl (Regular)",
+            "Paneer Tikka Salad (Combo)"
+          ],
+          "R063": [
+            "Fruit Custard",
+            "Gulab Jamun",
+            "Chocolate Brownie (Special)",
+            "Rasmalai (Large)",
+            "Peanut Chikki (Large)",
+            "Peanut Chikki (Large)",
+            "Fruit Custard (Combo)",
+            "Rasmalai (Combo)"
+          ],
+          "R064": [
+            "Idli Sambar",
+            "Rava Upma",
+            "Chettinad Chicken (Special)",
+            "Masala Dosa (Regular)",
+            "Mysore Masala Dosa (Combo)",
+            "Chettinad Chicken (Special)"
+          ],
+          "R065": [
+            "Chole Bhature",
+            "Butter Chicken",
+            "Jeera Rice (Combo)",
+            "Dal Makhani (Special)",
+            "Dal Makhani (Special)"
+          ],
+          "R066": [
+            "Mysore Masala Dosa",
+            "Masala Dosa",
+            "Lemon Rice (Large)",
+            "Lemon Rice (Large)",
+            "Chettinad Chicken (Combo)",
+            "Rava Upma (Large)"
+          ],
+          "R067": [
+            "Egg Fried Rice",
+            "Kung Pao Chicken",
+            "Chilli Paneer",
+            "Veg Hakka Noodles (Special)",
+            "Schezwan Fried Rice (Regular)",
+            "Schezwan Fried Rice (Combo)",
+            "Veg Manchurian (Regular)"
+          ],
+          "R068": [
+            "Hyderabadi Chicken Biryani",
+            "Paneer Biryani (Special)",
+            "Egg Biryani (Large)",
+            "Mutton Biryani (Large)",
+            "Egg Biryani (Special)",
+            "Veg Dum Biryani (Large)",
+            "Mutton Biryani (Large)",
+            "Hyderabadi Chicken Biryani (Special)",
+            "Hyderabadi Chicken Biryani (Special)"
+          ],
+          "R069": [
+            "Pav Bhaji",
+            "Pani Puri (Special)",
+            "Dabeli (Combo)",
+            "Chicken Kathi Roll (Combo)",
+            "Dabeli (Regular)",
+            "Vada Pav (Special)",
+            "Bhel Puri (Regular)",
+            "Pav Bhaji (Regular)",
+            "Bhel Puri (Large)"
+          ],
+          "R070": [
+            "Grilled Chicken Bowl",
+            "Grilled Chicken Bowl",
+            "Sprouts Chaat (Combo)",
+            "Millet Khichdi (Special)",
+            "Quinoa Salad (Regular)",
+            "Paneer Tikka Salad (Special)",
+            "Grilled Chicken Bowl (Large)"
+          ],
+          "R071": [
+            "Lemon Rice",
+            "Chettinad Chicken",
+            "Lemon Rice",
+            "Mysore Masala Dosa (Combo)",
+            "Idli Sambar (Regular)",
+            "Idli Sambar (Large)"
+          ],
+          "R072": [
+            "Crab Masala",
+            "Crab Masala",
+            "Fish Fry (Regular)",
+            "Prawn Curry (Combo)",
+            "Prawn Curry (Large)",
+            "Veg Thali (Coastal) (Special)",
+            "Crab Masala (Large)",
+            "Crab Masala (Large)",
+            "Prawn Curry (Special)",
+            "Fish Fry (Large)",
+            "Veg Thali (Coastal) (Combo)"
+          ],
+          "R073": [
+            "Aloo Paratha",
+            "Dal Makhani",
+            "Jeera Rice (Large)",
+            "Chole Bhature (Regular)",
+            "Aloo Paratha (Regular)",
+            "Kadai Paneer (Large)"
+          ],
+          "R074": [
+            "Masala Dosa",
+            "Mysore Masala Dosa (Large)",
+            "Mysore Masala Dosa (Large)",
+            "Medu Vada (Special)",
+            "Idli Sambar (Large)",
+            "Rava Upma (Combo)",
+            "Rava Upma (Combo)",
+            "Medu Vada (Special)"
+          ],
+          "R075": [
+            "Kung Pao Chicken",
+            "Chilli Paneer",
+            "Kung Pao Chicken (Large)",
+            "Veg Manchurian (Special)",
+            "Veg Hakka Noodles (Large)",
+            "Egg Fried Rice (Large)",
+            "Veg Hakka Noodles (Large)",
+            "Schezwan Fried Rice (Regular)",
+            "Veg Manchurian (Special)"
+          ],
+          "R076": [
+            "Hyderabadi Chicken Biryani",
+            "Hyderabadi Chicken Biryani",
+            "Mutton Biryani (Combo)",
+            "Egg Biryani (Combo)",
+            "Paneer Biryani (Special)",
+            "Veg Dum Biryani (Special)",
+            "Veg Dum Biryani (Special)",
+            "Hyderabadi Chicken Biryani (Combo)"
+          ],
+          "R077": [
+            "Vada Pav",
+            "Chicken Kathi Roll",
+            "Pav Bhaji (Large)",
+            "Pani Puri (Special)",
+            "Vada Pav (Special)"
+          ],
+          "R078": [
+            "Dal Makhani",
+            "Dal Makhani",
+            "Paneer Butter Masala (Combo)",
+            "Jeera Rice (Large)"
+          ],
+          "R079": [
+            "Rasmalai",
+            "Fruit Custard (Large)",
+            "Gulab Jamun (Regular)",
+            "Rasmalai (Combo)",
+            "Chocolate Brownie (Combo)",
+            "Chocolate Brownie (Combo)",
+            "Rasmalai (Combo)",
+            "Gulab Jamun (Regular)",
+            "Peanut Chikki (Regular)"
+          ],
+          "R080": [
+            "Veg Thali (Coastal)",
+            "Crab Masala (Combo)",
+            "Veg Thali (Coastal) (Special)",
+            "Crab Masala (Large)",
+            "Crab Masala (Combo)",
+            "Veg Thali (Coastal) (Special)",
+            "Crab Masala (Combo)",
+            "Prawn Curry (Combo)"
+          ],
+          "R081": [
+            "Butter Chicken",
+            "Kadai Paneer",
+            "Paneer Butter Masala (Large)"
+          ],
+          "R082": [
+            "Masala Dosa",
+            "Masala Dosa",
+            "Medu Vada",
+            "Rava Upma (Large)",
+            "Chettinad Chicken (Combo)",
+            "Chettinad Chicken (Regular)",
+            "Lemon Rice (Combo)",
+            "Idli Sambar (Large)",
+            "Lemon Rice (Combo)"
+          ],
+          "R083": [
+            "Veg Hakka Noodles",
+            "Schezwan Fried Rice",
+            "Veg Hakka Noodles (Combo)",
+            "Chilli Paneer (Combo)",
+            "Egg Fried Rice (Combo)",
+            "Egg Fried Rice (Combo)"
+          ],
+          "R084": [
+            "Hyderabadi Chicken Biryani",
+            "Mutton Biryani (Regular)",
+            "Paneer Biryani (Combo)",
+            "Hyderabadi Chicken Biryani (Combo)",
+            "Paneer Biryani (Combo)",
+            "Veg Dum Biryani (Regular)"
+          ],
+          "R085": [
+            "Lemon Rice",
+            "Medu Vada",
+            "Mysore Masala Dosa (Regular)",
+            "Rava Upma (Combo)",
+            "Mysore Masala Dosa (Regular)",
+            "Masala Dosa (Regular)",
+            "Idli Sambar (Combo)"
+          ],
+          "R086": [
+            "Quinoa Salad",
+            "Grilled Chicken Bowl",
+            "Sprouts Chaat (Combo)",
+            "Millet Khichdi (Regular)",
+            "Paneer Tikka Salad (Large)",
+            "Grilled Chicken Bowl (Combo)"
+          ],
+          "R087": [
+            "Rasmalai",
+            "Peanut Chikki (Special)",
+            "Chocolate Brownie (Combo)",
+            "Fruit Custard (Special)",
+            "Fruit Custard (Large)",
+            "Rasmalai (Special)",
+            "Chocolate Brownie (Combo)",
+            "Gulab Jamun (Large)",
+            "Rasmalai (Special)",
+            "Peanut Chikki (Special)"
+          ],
+          "R088": [
+            "Fish Fry",
+            "Veg Thali (Coastal) (Special)",
+            "Fish Fry (Combo)",
+            "Prawn Curry (Special)",
+            "Crab Masala (Special)",
+            "Prawn Curry (Large)",
+            "Fish Fry (Regular)",
+            "Fish Fry (Regular)",
+            "Veg Thali (Coastal) (Special)",
+            "Crab Masala (Special)",
+            "Crab Masala (Special)"
+          ],
+          "R089": [
+            "Dal Makhani",
+            "Dal Makhani",
+            "Jeera Rice",
+            "Chole Bhature (Combo)",
+            "Kadai Paneer (Regular)",
+            "Chole Bhature (Combo)",
+            "Paneer Butter Masala (Regular)"
+          ],
+          "R090": [
+            "Masala Dosa",
+            "Chettinad Chicken (Special)",
+            "Rava Upma (Large)",
+            "Mysore Masala Dosa (Special)"
+          ],
+          "R091": [
+            "Kung Pao Chicken",
+            "Chilli Paneer",
+            "Schezwan Fried Rice",
+            "Veg Hakka Noodles (Combo)",
+            "Schezwan Fried Rice (Large)",
+            "Veg Manchurian (Large)",
+            "Veg Manchurian (Regular)",
+            "Egg Fried Rice (Combo)",
+            "Kung Pao Chicken (Large)"
+          ],
+          "R092": [
+            "Veg Hakka Noodles",
+            "Chilli Paneer",
+            "Egg Fried Rice (Combo)",
+            "Kung Pao Chicken (Large)",
+            "Veg Hakka Noodles (Regular)",
+            "Egg Fried Rice (Large)"
+          ],
+          "R093": [
+            "Chicken Kathi Roll",
+            "Vada Pav",
+            "Pani Puri (Special)",
+            "Pani Puri (Special)",
+            "Bhel Puri (Regular)",
+            "Dabeli (Combo)",
+            "Pav Bhaji (Regular)",
+            "Pav Bhaji (Regular)"
+          ],
+          "R094": [
+            "Millet Khichdi",
+            "Millet Khichdi",
+            "Grilled Chicken Bowl (Combo)",
+            "Grilled Chicken Bowl (Combo)",
+            "Paneer Tikka Salad (Special)",
+            "Sprouts Chaat (Special)",
+            "Quinoa Salad (Regular)",
+            "Sprouts Chaat (Combo)",
+            "Millet Khichdi (Large)",
+            "Millet Khichdi (Large)"
+          ],
+          "R095": [
+            "Fruit Custard",
+            "Gulab Jamun",
+            "Rasmalai (Combo)",
+            "Peanut Chikki (Regular)",
+            "Rasmalai (Regular)",
+            "Gulab Jamun (Special)",
+            "Chocolate Brownie (Combo)",
+            "Fruit Custard (Regular)",
+            "Gulab Jamun (Large)"
+          ],
+          "R096": [
+            "Crab Masala",
+            "Crab Masala",
+            "Prawn Curry (Special)",
+            "Veg Thali (Coastal) (Large)",
+            "Fish Fry (Regular)",
+            "Veg Thali (Coastal) (Large)",
+            "Crab Masala (Large)",
+            "Veg Thali (Coastal) (Large)",
+            "Fish Fry (Large)",
+            "Crab Masala (Large)"
+          ],
+          "R097": [
+            "Chole Bhature",
+            "Aloo Paratha",
+            "Kadai Paneer",
+            "Chole Bhature",
+            "Dal Makhani (Regular)",
+            "Dal Makhani (Regular)",
+            "Butter Chicken (Combo)"
+          ],
+          "R098": [
+            "Mysore Masala Dosa",
+            "Lemon Rice",
+            "Lemon Rice",
+            "Mysore Masala Dosa",
+            "Rava Upma (Special)",
+            "Masala Dosa (Large)",
+            "Masala Dosa (Special)",
+            "Chettinad Chicken (Large)"
+          ],
+          "R099": [
+            "Crab Masala",
+            "Fish Fry (Regular)",
+            "Fish Fry (Large)",
+            "Veg Thali (Coastal) (Combo)",
+            "Prawn Curry (Large)",
+            "Crab Masala (Regular)",
+            "Crab Masala (Regular)",
+            "Crab Masala (Combo)",
+            "Prawn Curry (Special)",
+            "Fish Fry (Regular)",
+            "Fish Fry (Regular)"
+          ],
+          "R100": [
+            "Veg Dum Biryani",
+            "Mutton Biryani (Special)",
+            "Hyderabadi Chicken Biryani (Special)",
+            "Hyderabadi Chicken Biryani (Large)",
+            "Egg Biryani (Combo)",
+            "Veg Dum Biryani (Large)",
+            "Mutton Biryani (Special)"
+          ],
+          "R101": [
+            "Vada Pav",
+            "Dabeli",
+            "Pani Puri (Combo)",
+            "Pav Bhaji (Special)",
+            "Pav Bhaji (Special)",
+            "Chicken Kathi Roll (Regular)"
+          ],
+          "R102": [
+            "Millet Khichdi",
+            "Paneer Tikka Salad (Special)",
+            "Quinoa Salad (Combo)",
+            "Grilled Chicken Bowl (Large)",
+            "Sprouts Chaat (Combo)",
+            "Grilled Chicken Bowl (Combo)"
+          ],
+          "R103": [
+            "Gulab Jamun",
+            "Fruit Custard (Regular)",
+            "Gulab Jamun (Combo)",
+            "Rasmalai (Regular)",
+            "Peanut Chikki (Combo)",
+            "Peanut Chikki (Combo)",
+            "Gulab Jamun (Combo)"
+          ],
+          "R104": [
+            "Crab Masala",
+            "Veg Thali (Coastal) (Special)",
+            "Fish Fry (Combo)",
+            "Crab Masala (Regular)",
+            "Prawn Curry (Regular)",
+            "Prawn Curry (Special)",
+            "Crab Masala (Combo)",
+            "Fish Fry (Combo)"
+          ],
+          "R105": [
+            "Aloo Paratha",
+            "Dal Makhani",
+            "Rogan Josh",
+            "Paneer Butter Masala (Regular)"
+          ],
+          "R106": [
+            "Quinoa Salad",
+            "Sprouts Chaat",
+            "Millet Khichdi (Large)",
+            "Paneer Tikka Salad (Regular)",
+            "Sprouts Chaat (Regular)",
+            "Quinoa Salad (Regular)",
+            "Quinoa Salad (Regular)"
+          ],
+          "R107": [
+            "Egg Fried Rice",
+            "Chilli Paneer (Special)",
+            "Veg Manchurian (Regular)",
+            "Veg Manchurian (Special)",
+            "Veg Hakka Noodles (Combo)",
+            "Kung Pao Chicken (Special)"
+          ],
+          "R108": [
+            "Hyderabadi Chicken Biryani",
+            "Mutton Biryani (Large)",
+            "Paneer Biryani (Combo)",
+            "Egg Biryani (Regular)",
+            "Mutton Biryani (Large)",
+            "Veg Dum Biryani (Large)",
+            "Hyderabadi Chicken Biryani (Regular)",
+            "Egg Biryani (Special)",
+            "Hyderabadi Chicken Biryani (Regular)"
+          ],
+          "R109": [
+            "Bhel Puri",
+            "Chicken Kathi Roll",
+            "Chicken Kathi Roll",
+            "Pav Bhaji (Special)",
+            "Vada Pav (Combo)",
+            "Dabeli (Regular)",
+            "Bhel Puri (Combo)"
+          ],
+          "R110": [
+            "Paneer Tikka Salad",
+            "Sprouts Chaat",
+            "Grilled Chicken Bowl (Combo)",
+            "Quinoa Salad (Combo)",
+            "Paneer Tikka Salad (Combo)",
+            "Sprouts Chaat (Combo)",
+            "Sprouts Chaat (Regular)",
+            "Millet Khichdi (Large)"
+          ],
+          "R111": [
+            "Gulab Jamun",
+            "Fruit Custard (Large)",
+            "Chocolate Brownie (Special)",
+            "Fruit Custard (Large)",
+            "Chocolate Brownie (Special)",
+            "Rasmalai (Large)",
+            "Chocolate Brownie (Special)",
+            "Peanut Chikki (Regular)",
+            "Gulab Jamun (Combo)"
+          ],
+          "R112": [
+            "Veg Thali (Coastal)",
+            "Crab Masala (Large)",
+            "Fish Fry (Combo)",
+            "Veg Thali (Coastal) (Large)",
+            "Crab Masala (Large)",
+            "Veg Thali (Coastal) (Combo)",
+            "Prawn Curry (Regular)",
+            "Fish Fry (Regular)",
+            "Fish Fry (Regular)"
+          ],
+          "R113": [
+            "Aloo Paratha",
+            "Paneer Butter Masala (Combo)",
+            "Kadai Paneer (Combo)"
+          ],
+          "R114": [
+            "Masala Dosa",
+            "Lemon Rice",
+            "Mysore Masala Dosa (Regular)",
+            "Idli Sambar (Combo)",
+            "Chettinad Chicken (Combo)",
+            "Medu Vada (Regular)"
+          ],
+          "R115": [
+            "Kung Pao Chicken",
+            "Veg Manchurian",
+            "Schezwan Fried Rice (Regular)",
+            "Egg Fried Rice (Special)",
+            "Veg Hakka Noodles (Regular)",
+            "Egg Fried Rice (Special)"
+          ],
+          "R116": [
+            "Egg Biryani",
+            "Hyderabadi Chicken Biryani",
+            "Veg Dum Biryani (Combo)",
+            "Veg Dum Biryani (Combo)",
+            "Paneer Biryani (Special)",
+            "Egg Biryani (Regular)",
+            "Hyderabadi Chicken Biryani (Regular)"
+          ],
+          "R117": [
+            "Pav Bhaji",
+            "Pani Puri (Combo)",
+            "Dabeli (Large)",
+            "Vada Pav (Combo)",
+            "Chicken Kathi Roll (Special)",
+            "Pav Bhaji (Combo)"
+          ],
+          "R118": [
+            "Paneer Tikka Salad",
+            "Millet Khichdi",
+            "Grilled Chicken Bowl (Regular)",
+            "Millet Khichdi (Regular)",
+            "Quinoa Salad (Special)",
+            "Paneer Tikka Salad (Special)",
+            "Sprouts Chaat (Special)",
+            "Millet Khichdi (Regular)"
+          ],
+          "R119": [
+            "Chocolate Brownie",
+            "Gulab Jamun",
+            "Rasmalai (Large)",
+            "Chocolate Brownie (Special)",
+            "Fruit Custard (Combo)",
+            "Fruit Custard (Combo)",
+            "Gulab Jamun (Combo)",
+            "Chocolate Brownie (Regular)",
+            "Gulab Jamun (Combo)",
+            "Rasmalai (Large)"
+          ],
+          "R120": [
+            "Chilli Paneer",
+            "Chilli Paneer",
+            "Veg Hakka Noodles (Combo)",
+            "Egg Fried Rice (Regular)",
+            "Egg Fried Rice (Combo)",
+            "Veg Manchurian (Large)",
+            "Veg Hakka Noodles (Combo)",
+            "Chilli Paneer (Special)"
+          ]
+        },
+        "veg_type_distribution": {
+          "egg": 193,
+          "nonveg": 775,
+          "veg": 2032
+        },
+        "allergen_value_distribution": {
+          "dairy": 860,
+          "egg": 255,
+          "gluten": 732,
+          "peanut": 372,
+          "shellfish": 191,
+          "soy": 375,
+          "tree_nut": 348
+        },
+        "invalid_prices": [],
+        "invalid_types": []
+      },
+      "restaurants.csv": {
+        "total_records": 120,
+        "columns": [
+          "id",
+          "name",
+          "city",
+          "cuisine",
+          "description",
+          "lat",
+          "lng",
+          "rating",
+          "open_hours",
+          "is_open",
+          "price_band"
+        ]
+      },
+      "dishes.csv": {
+        "total_records": 3000,
+        "columns": [
+          "id",
+          "restaurant_id",
+          "name",
+          "veg_type",
+          "jain_friendly",
+          "spice_level",
+          "allergens",
+          "price",
+          "prep_minutes",
+          "rating"
+        ]
+      },
+      "intents.json": {
+        "total_records": 40,
+        "fields": [
+          "id",
+          "profile",
+          "text",
+          "expect"
+        ]
+      }
+    },
+    "cross_file_consistency": {
+      "restaurants_json_count": 120,
+      "restaurants_csv_count": 120,
+      "restaurant_mismatches": [],
+      "restaurant_mismatch_count": 0,
+      "dishes_json_count": 3000,
+      "dishes_csv_count": 3000,
+      "dish_mismatches": [],
+      "dish_mismatch_count": 0
+    },
+    "foreign_keys": {
+      "orphan_dish_count": 0,
+      "orphan_dish_ids": []
+    },
+    "taxonomy": {
+      "dataset_cuisines": [
+        "Biryani",
+        "Chinese",
+        "Desserts",
+        "Healthy",
+        "North Indian",
+        "Seafood",
+        "South Indian",
+        "Street Food"
+      ],
+      "unexpected_cuisines": [],
+      "dataset_veg_types": [
+        "egg",
+        "nonveg",
+        "veg"
+      ],
+      "unexpected_veg_types": [],
+      "dataset_allergens": [
+        "dairy",
+        "egg",
+        "gluten",
+        "peanut",
+        "shellfish",
+        "soy",
+        "tree_nut"
+      ],
+      "unexpected_allergens": []
+    }
+  }
+}

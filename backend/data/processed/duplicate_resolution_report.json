@@ -1,0 +1,6 @@
+{
+  "duplicate_dish_ids_removed": 0,
+  "cross_restaurant_shared_names_retained": 2770,
+  "variant_dishes_retained": 2304,
+  "same_restaurant_exact_duplicates": 882
+}
