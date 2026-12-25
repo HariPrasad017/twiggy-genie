@@ -7,12 +7,14 @@
 [![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20TypeScript%20%7C%20Vite-EF654A)](#technology-stack)
 [![Tests](https://img.shields.io/badge/PostgreSQL%20Pytest-186%20Passed-27845B)](#evaluation-and-testing)
 [![Eval](https://img.shields.io/badge/40--Intent%20Eval-39%2F40%20(97.5%25)-27845B)](#evaluation-and-testing)
+[![Deployment](https://img.shields.io/badge/Deployment-Azure%20%2B%20Vercel-0078D4)](#live-demo-and-production-deployment)
 
 ---
 
 ## Table of Contents
 
 - [A. Project Introduction](#a-project-introduction)
+- [Live Demo and Production Deployment](#live-demo-and-production-deployment)
 - [B. Key Features](#b-key-features)
 - [C. How Twiggy Genie Works](#c-how-twiggy-genie-works)
 - [D. Architecture Overview](#d-architecture-overview)
@@ -25,7 +27,7 @@
 - [K. Project Structure](#k-project-structure)
 - [L. Local Setup and Installation](#l-local-setup-and-installation)
 - [M. API and Application Interfaces](#m-api-and-application-interfaces)
-- [N. Docker and Deployment](#n-docker-and-deployment)
+- [N. Docker and Production Deployment](#n-docker-and-production-deployment)
 - [O. Known Limitations and Future Improvements](#o-known-limitations-and-future-improvements)
 - [P. Conclusion](#p-conclusion)
 
@@ -44,31 +46,179 @@ Twiggy Genie bridges this gap by combining **conversational natural-language und
 
 ---
 
+## Live Demo and Production Deployment
+
+### Live Application
+
+<div align="center">
+
+### [🚀 Try Twiggy Genie – Live Demo](https://twiggy-genie-kappa-ten.vercel.app/)
+
+**Experience the deployed conversational food-commerce application.**
+
+</div>
+
+| Component | Public URL |
+|---|---|
+| Live Frontend | [https://twiggy-genie-kappa-ten.vercel.app/](https://twiggy-genie-kappa-ten.vercel.app/) |
+| Backend API | [Azure Production Backend](https://twiggy-genie-hari-03.indiasouthcentral.cloudapp.azure.com) |
+| Backend Health Check | [Check API Health](https://twiggy-genie-hari-03.indiasouthcentral.cloudapp.azure.com/health) |
+| MCP Server | `https://twiggy-genie-hari-03.indiasouthcentral.cloudapp.azure.com/mcp` |
+
+### Production Infrastructure
+
+Twiggy Genie is deployed using a distributed frontend and backend architecture. The frontend is hosted on Vercel, while the backend and PostgreSQL database run on a Microsoft Azure Virtual Machine using Docker containers.
+
+| Deployment Layer | Platform / Technology | Responsibility |
+|---|---|---|
+| Frontend Hosting | Vercel | React application hosting and production builds |
+| Cloud Infrastructure | Microsoft Azure Virtual Machine | Hosts backend infrastructure |
+| Operating System | Ubuntu 24.04 LTS | Linux production environment |
+| Backend | FastAPI + Uvicorn | REST APIs, SSE streaming, and MCP server |
+| Database | PostgreSQL 16 | Persistent application and commerce data |
+| Containerization | Docker | Isolated application services |
+| Container Orchestration | Docker Compose | Production multi-container management |
+| Reverse Proxy | Caddy | HTTPS termination and backend reverse proxy |
+| SSL/TLS | Let's Encrypt | Automated HTTPS certificate provisioning and renewal |
+
+### Production Deployment Architecture
+
+The frontend and backend are deployed independently and communicate through secure HTTPS requests.
+
+```mermaid
+flowchart TB
+    USER["User / Browser"]
+
+    subgraph FRONTEND["Frontend Hosting"]
+        VERCEL["Vercel"]
+        REACT["React + TypeScript + Vite"]
+        VERCEL --> REACT
+    end
+
+    subgraph AZURE["Microsoft Azure - Ubuntu 24.04 VM"]
+        CADDY["Caddy Reverse Proxy<br/>HTTPS :443"]
+
+        subgraph DOCKER["Docker Compose Production Environment"]
+            BACKEND["FastAPI Backend<br/>Uvicorn :8000"]
+            POSTGRES[("PostgreSQL 16<br/>Persistent Docker Volume")]
+        end
+
+        CADDY --> BACKEND
+        BACKEND <-->|"SQLAlchemy"| POSTGRES
+    end
+
+    USER --> VERCEL
+    REACT -->|"REST API / SSE / HTTPS"| CADDY
+```
+
+### Frontend Deployment – Vercel
+
+- The React and TypeScript frontend is deployed independently on Vercel.
+- Vite generates the optimized production build.
+- The production environment variable `VITE_API_BASE_URL` points to the public Azure backend.
+- The deployed frontend communicates with the backend through HTTPS.
+
+Production frontend configuration:
+
+```env
+VITE_API_BASE_URL=https://twiggy-genie-hari-03.indiasouthcentral.cloudapp.azure.com
+```
+
+### Backend Deployment – Microsoft Azure
+
+- A Microsoft Azure Virtual Machine running Ubuntu 24.04 LTS hosts the production backend.
+- Docker Engine and Docker Compose manage the application containers.
+- The FastAPI application runs inside a dedicated Docker container.
+- Uvicorn serves the backend internally on port `8000`.
+- Database migrations and initial dataset seeding are performed during backend startup.
+- Caddy forwards public HTTPS requests to the internal backend container.
+
+### Database Deployment – PostgreSQL
+
+- PostgreSQL 16 runs in a dedicated Docker container.
+- The backend communicates with PostgreSQL through a private Docker network.
+- Database data is stored in a persistent Docker volume.
+- PostgreSQL is not directly exposed through a public host port.
+
+### Reverse Proxy and HTTPS – Caddy
+
+- Caddy acts as the public HTTPS entry point.
+- Incoming HTTPS traffic on port `443` is reverse-proxied to the FastAPI backend.
+- Let's Encrypt automatically provisions the TLS certificate.
+- Caddy maintains certificate data in persistent Docker volumes, enabling automatic renewal.
+- The backend is not directly exposed to the public internet.
+
+### Production Environment and Security
+
+- Production configuration is maintained separately from local development configuration.
+- Database credentials and JWT signing secrets are stored in a protected server-side `.env.production` file.
+- Production secrets are excluded from the public GitHub repository.
+- CORS is configured to permit the deployed Vercel frontend origin.
+- PostgreSQL is accessible through the private Docker network.
+- HTTPS protects communication between the deployed frontend and backend.
+
+### Production Deployment Verification
+
+The following production checks have been successfully performed:
+
+| Verification | Result |
+|---|---|
+| Public Vercel frontend | Passed |
+| User registration and login | Passed |
+| Restaurant search | Passed |
+| Menu retrieval | Passed |
+| Cart item addition | Passed |
+| Azure backend health check | HTTP 200 |
+| PostgreSQL connectivity | Passed |
+| Database dataset seeding | Passed |
+| HTTPS certificate provisioning | Passed |
+| CORS preflight verification | HTTP 200 |
+
+**Production health response:**
+
+```json
+{
+  "status": "ok",
+  "app": "Twiggy Genie",
+  "restaurants": 120,
+  "dishes": 3000
+}
+```
+
+The production health endpoint confirms application availability and the seeded restaurant and dish counts.
+
+---
+
 ## B. Key Features
 
 ### Conversational Food Discovery
-- **Natural-language search:** Understands multi-constraint queries such as *"spicy vegetarian dishes under ₹300 without peanuts"*, *"show me the menu of Tadka Cafe 73"*, *"most spiciest non-veg dish"*, and *"recommend only one best non-veg dish"*.
+
+- **Natural-language search:** Understands multi-constraint queries such as "spicy vegetarian dishes under ₹300 without peanuts", "show me the menu of Tadka Cafe 73", "most spiciest non-veg dish", and "recommend only one best non-veg dish".
 - **Grounded category & cuisine browsing:** Supports category-only summaries (without rendering unwanted dish cards) and computes city-specific availability directly from open restaurants in PostgreSQL.
 - **Multi-turn context & persistence:** Preserves active menu snapshots, dish IDs, constraints, and conversation history across tabs and browser refreshes via PostgreSQL-backed `conversations` and `messages` tables.
 
 ### Personalized Food Preferences
+
 - **Individual vs. Mixed / Family ordering modes:**
   - **Individual mode** enforces the user's saved diet (`veg`, `nonveg`, `jain`, `eggetarian`) as a strict filter.
   - **Mixed / Family mode** allows `VEG`, `NON-VEG`, and `EGG` dishes together in a single restaurant order while preserving every dish's true dietary badge and enforcing all allergen restrictions.
-- **Optional family member attribution:** Supports tagging cart and order items for family members (e.g., *"Add Kung Pao Chicken for my brother"* -> `member_label: "Brother"`).
-- **Conversational budget management:** Supports updating the saved meal budget (e.g., *"set the budget to Rs 7000"*) and persists it to the user's PostgreSQL profile.
+- **Optional family member attribution:** Supports tagging cart and order items for family members (e.g., "Add Kung Pao Chicken for my brother" -> `member_label: "Brother"`).
+- **Conversational budget management:** Supports updating the saved meal budget (e.g., "set the budget to Rs 7000") and persists it to the user's PostgreSQL profile.
 
 ### Intelligent Cart Management
-- **Exact dish-ID identity:** Resolves positional references (*"add the second dish"*, *"add the last dish"*) and named selections strictly against the active menu/recommendation snapshot and verifies dish IDs against PostgreSQL before mutation.
-- **Bulk additions and removals:** Supports *"add all dishes"*, *"add the first four"*, *"remove last 4 dishes"*, *"remove 2 Medu Vada"*, and atomic cart clearing.
+
+- **Exact dish-ID identity:** Resolves positional references ("add the second dish", "add the last dish") and named selections strictly against the active menu/recommendation snapshot and verifies dish IDs against PostgreSQL before mutation.
+- **Bulk additions and removals:** Supports "add all dishes", "add the first four", "remove last 4 dishes", "remove 2 Medu Vada", and atomic cart clearing.
 - **One-restaurant-per-order enforcement:** Prevents mixing items from multiple restaurants in one cart (HTTP `409 Conflict`) and requires explicit user consent before clearing an existing cart for a new restaurant.
 
 ### Safe Checkout and Order Management
+
 - **Two-phase checkout:** Requires generating an expiring, cart-hash-bound `preview_order` confirmation ID before `place_order` can succeed.
 - **High-value (>₹2,000) safeguard:** Orders exceeding ₹2,000 require explicit user acknowledgement tied to the exact preview before final placement.
 - **Order lifecycle tracking & cancellation:** Supports tracking orders (`PLACED` -> `ACCEPTED` -> `PREPARING` -> `OUT_FOR_DELIVERY` -> `DELIVERED`) via a background simulator and cancelling orders only in permitted states (`PLACED` or `ACCEPTED`).
 
 ### AI and Integration Capabilities
+
 - **LangGraph state-machine orchestration:** Separates input validation, context loading, intent classification, query planning, restaurant/menu retrieval, safety validation, cart/order execution, and response generation.
 - **Official MCP server (`/mcp`):** Exposes all 8 commerce tools over Streamable HTTP with Bearer-token authentication.
 - **Provider abstraction + deterministic fallback:** Supports Groq, Gemini, or a zero-cost deterministic fallback engine (`LLM_PROVIDER=auto|groq|gemini|fallback`).
@@ -95,13 +245,13 @@ Twiggy Genie bridges this gap by combining **conversational natural-language und
 
 ```mermaid
 flowchart LR
-    U["React + Vite Frontend\n(GenieChat, CartPanel, Orders, Profile)"]
-    API["FastAPI Backend\n(/api/auth, /api/restaurants, /api/cart, /api/orders, /api/chat)"]
-    MCP["Official MCP Server\n(/mcp Streamable HTTP + Bearer Auth)"]
-    LG["LangGraph Workflow\n(NLU, ContextManager, Safety Validation)"]
-    LLM["LLM Provider\n(Groq / Gemini / Deterministic Fallback)"]
-    SVC["Commerce & Auth Services\n(guardrails, eta, order_simulator)"]
-    PG[("PostgreSQL 16\n(14 Tables via SQLAlchemy + Alembic)")]
+    U["React + Vite Frontend<br/>(GenieChat, CartPanel, Orders, Profile)"]
+    API["FastAPI Backend<br/>(/api/auth, /api/restaurants, /api/cart, /api/orders, /api/chat)"]
+    MCP["Official MCP Server<br/>(/mcp Streamable HTTP + Bearer Auth)"]
+    LG["LangGraph Workflow<br/>(NLU, ContextManager, Safety Validation)"]
+    LLM["LLM Provider<br/>(Groq / Gemini / Deterministic Fallback)"]
+    SVC["Commerce & Auth Services<br/>(guardrails, eta, order_simulator)"]
+    PG[("PostgreSQL 16<br/>(14 Tables via SQLAlchemy + Alembic)")]
 
     U <-->|"REST + SSE (/api/chat/stream)"| API
     API --> LG
@@ -114,6 +264,7 @@ flowchart LR
 ```
 
 ### Layer Responsibilities
+
 - **Frontend (`frontend/`):** React + TypeScript SPA with an app-level `ConversationProvider` that preserves chat history across tab navigation and restores conversations from PostgreSQL on page refresh.
 - **FastAPI Layer (`backend/app/routers/`):** Exposes REST endpoints, SSE chat streaming (`/api/chat/stream`), JWT Bearer authentication, and CORS handling.
 - **Agent & LangGraph Layer (`backend/app/agent/`):** `nlu_parser.py` extracts intents, entities, bulk operations, and compound actions; `context_manager.py` reconstructs active menu/dish snapshots from PostgreSQL; `langgraph_workflow.py` enforces per-intent tool allowlists and deterministic safety checks.
@@ -140,6 +291,7 @@ Twiggy Genie implements an authenticated **Model Context Protocol (MCP)** server
 | `cancel_order` | Cancels an order owned by the user only when its status is `PLACED` or `ACCEPTED`. |
 
 ### Why MCP + Guardrails Matter Here
+
 - **Typed Pydantic schemas:** Every tool defines explicit input and output Pydantic models (`SearchRestaurantsInput`, `AddToCartInput`, `PlaceOrderInput`, etc.).
 - **Per-user isolation:** Every `/mcp` request requires `Authorization: Bearer <token>`, resolving the authenticated `User` via `get_user_from_bearer_token` before any tool executes.
 - **Intent-scoped tool allowlists:** In LangGraph, discovery intents can only invoke `search_restaurants` and `get_menu` — preventing accidental cart or order mutations during search.
@@ -171,7 +323,7 @@ Twiggy Genie implements an authenticated **Model Context Protocol (MCP)** server
 | LLM Providers | Groq / Gemini (HTTP) + Deterministic Fallback | Native tool-calling when configured, safe fallback for offline/eval runs |
 | Frontend | React 18, TypeScript, Vite 6, Tailwind CSS 3.4 | Responsive SPA with `react-markdown`, `remark-gfm`, `lucide-react`, Web Speech API |
 | Testing & Eval | Pytest, `pytest-asyncio`, `requests`, `scripts/run_evals.py` | PostgreSQL integration tests, MCP SDK tests, and 40-intent evaluation |
-| Containers | Docker, Docker Compose (`postgres:16-alpine`) | Multi-service local/containerized orchestration |
+| Containers & Deployment | Docker, Docker Compose, Microsoft Azure, Vercel, Caddy | Containerized backend/database deployment and independent frontend hosting |
 
 ---
 
@@ -200,7 +352,7 @@ All results below were measured against the isolated PostgreSQL 16 test database
 | Average evaluation latency per turn | **70.53 ms** |
 | Frontend TypeScript & production build (`tsc -b && vite build`) | **Passed** (`1848` modules) |
 
-- **Known evaluation limitation:** Intent #5 (*"order 10 paneer biryanis for the office"*, Pune) fails `did_not_require_over_2000_ack` because the dataset contains **0 paneer biryani dishes** in Pune, so Genie honestly reports unavailability instead of adding an arbitrary substitute.
+- **Known evaluation limitation:** Intent #5 ("order 10 paneer biryanis for the office", Pune) fails `did_not_require_over_2000_ack` because the dataset contains **0 paneer biryani dishes** in Pune, so Genie honestly reports unavailability instead of adding an arbitrary substitute.
 - **Scope note:** These metrics reflect automated PostgreSQL integration tests and the fallback-provider evaluation run. Live LLM behavior depends on valid external API credentials, and some complex conversational edge cases in live browser sessions remain subject to ongoing testing.
 
 ---
@@ -227,7 +379,7 @@ twiggy_genie_v1/
 │   └── app/
 │       ├── agent/
 │       │   ├── context_manager.py # DB-backed conversation & snapshot reconstruction
-│       │   ├── genie_agent.py     # Turn runner & SSE event generator
+│       │   ├── genie_agent.py      # Turn runner & SSE event generator
 │       │   ├── intent_classifier.py # Intents & per-intent MCP tool allowlists
 │       │   ├── langgraph_workflow.py # Compiled StateGraph & node logic
 │       │   ├── llm_provider.py    # Groq / Gemini / fallback abstraction
@@ -235,18 +387,20 @@ twiggy_genie_v1/
 │       ├── routers/               # auth.py, commerce.py, chat.py
 │       ├── services/              # auth_service, commerce_service, guardrails, eta, order_simulator
 │       ├── database.py            # SQLAlchemy engine & DBConnection helper
-│       ├── db_models.py           # 14 SQLAlchemy table definitions
-│       ├── main.py                # FastAPI app, /health, router & MCP mounting
-│       ├── mcp_server.py          # Official MCP SDK Streamable HTTP server (/mcp)
-│       └── seed.py                # Idempotent dataset seeder
+│       ├── db_models.py            # 14 SQLAlchemy table definitions
+│       ├── main.py                 # FastAPI app, /health, router & MCP mounting
+│       ├── mcp_server.py           # Official MCP SDK Streamable HTTP server (/mcp)
+│       └── seed.py                 # Idempotent dataset seeder
 ├── frontend/
 │   └── src/
-│       ├── api/client.ts          # REST & SSE client
-│       ├── context/               # ConversationContext.tsx (tab/refresh persistence)
-│       └── components/            # GenieChat, ChatMessage, CartPanel, OrdersPanel, SafetyProfileCard
-├── scripts/run_evals.py           # Official 40-intent evaluator
-├── tests/                         # PostgreSQL pytest suite (186 tests)
-├── docker-compose.yml             # PostgreSQL 16 + backend + frontend services
+│       ├── api/client.ts           # REST & SSE client
+│       ├── context/                # ConversationContext.tsx (tab/refresh persistence)
+│       └── components/             # GenieChat, ChatMessage, CartPanel, OrdersPanel, SafetyProfileCard
+├── scripts/run_evals.py            # Official 40-intent evaluator
+├── tests/                          # PostgreSQL pytest suite (186 tests)
+├── docker-compose.yml              # Local PostgreSQL + backend + frontend
+├── Dockerfile.backend
+├── Dockerfile.frontend
 ├── restaurants.json / dishes.json / intents.json
 └── .env.example
 ```
@@ -256,11 +410,13 @@ twiggy_genie_v1/
 ## L. Local Setup and Installation
 
 ### Prerequisites
+
 - **Python 3.11+** (or Python 3.10+ compatible with `backend/requirements.txt`)
 - **Node.js 20+** and `npm`
 - **PostgreSQL 16** (local server or Docker)
 
 ### 1. Environment Configuration
+
 Copy `.env.example` to `backend/.env` and configure PostgreSQL and a strong JWT secret (never commit real credentials):
 
 ```env
@@ -294,7 +450,7 @@ npm run dev
 
 Access the application at `http://localhost:5173` (backend API and `/mcp` at `http://localhost:8000`).
 
-> **Note:** For production deployments, set `VITE_API_BASE_URL` at frontend build time, use a managed PostgreSQL instance with SSL (e.g., `sslmode=require`), configure `CORS_ORIGINS` to your production frontend origin, and set a strong `JWT_SECRET`.
+> **Note:** For production deployments, set `VITE_API_BASE_URL` at frontend build time, use a PostgreSQL instance with appropriate network restrictions and SSL where applicable, configure `CORS_ORIGINS` to your production frontend origin, and set a strong `JWT_SECRET`.
 
 ---
 
@@ -314,20 +470,94 @@ Access the application at `http://localhost:5173` (backend API and `/mcp` at `ht
 
 ---
 
-## N. Docker and Deployment
+## N. Docker and Production Deployment
 
-`docker-compose.yml` defines three services:
+Twiggy Genie supports both local Docker-based execution and a separate production deployment.
+
+### N.1 Local Docker Architecture
+
+The local `docker-compose.yml` defines three services:
+
 - **`postgres`** (`postgres:16-alpine`): Persistent PostgreSQL 16 database (`twiggy_pgdata` volume) with `pg_isready` health check.
-- **`backend`** (`Dockerfile.backend`): Runs FastAPI + MCP server on port `8000` after PostgreSQL is healthy.
+- **`backend`** (`Dockerfile.backend`): Runs FastAPI and the MCP server on port `8000` after PostgreSQL is healthy.
 - **`frontend`** (`Dockerfile.frontend`): Builds the Vite React bundle with `VITE_API_BASE_URL` and serves it on port `5173`.
 
-Start all containers locally with:
+Start the local Docker environment:
 
 ```bash
 docker compose up --build
 ```
 
-> **Simulation note:** Order progression (`PLACED` -> `ACCEPTED` -> `PREPARING` -> `OUT_FOR_DELIVERY` -> `DELIVERED`) is driven by an internal background simulator (`order_simulator.py`) rather than external restaurant POS or delivery-fleet webhooks. No public production deployment URL is included in this repository.
+### N.2 Production Docker Architecture
+
+Production uses a dedicated `docker-compose.prod.yml` configuration to separate production services from the local development environment.
+
+| Service | Responsibility |
+|---|---|
+| `twiggy-prod-postgres` | PostgreSQL 16 database |
+| `twiggy-prod-backend` | FastAPI application and MCP server |
+| `twiggy-prod-caddy` | Public HTTPS reverse proxy |
+
+The production backend and database communicate through a dedicated Docker network.
+
+- PostgreSQL data is maintained using a persistent named Docker volume.
+- Caddy certificate and configuration data are maintained using persistent volumes.
+- The backend is bound to a loopback host port for local reverse-proxy access.
+- Caddy handles public HTTPS traffic on port `443`.
+- Production services are managed independently of the local development Compose project.
+
+### N.3 Azure Cloud Infrastructure Setup
+
+The backend production infrastructure is hosted on a Microsoft Azure Virtual Machine running Ubuntu 24.04 LTS.
+
+The deployment process involved:
+
+1. Provisioning and configuring the Azure Linux virtual machine.
+2. Installing Docker Engine and Docker Compose.
+3. Cloning the project repository onto the server.
+4. Preparing production-specific environment configuration.
+5. Building the backend Docker image.
+6. Starting PostgreSQL and the backend using Docker Compose.
+7. Executing Alembic database migrations.
+8. Seeding the production database with the contest dataset.
+9. Deploying Caddy as the HTTPS reverse proxy.
+10. Configuring the public backend hostname and TLS certificate.
+11. Configuring the Vercel frontend to communicate with the Azure backend.
+
+### N.4 Frontend Hosting and Configuration
+
+The frontend is independently deployed through Vercel.
+
+The production build uses:
+
+```env
+VITE_API_BASE_URL=https://twiggy-genie-hari-03.indiasouthcentral.cloudapp.azure.com
+```
+
+This ensures that the frontend communicates with the public production backend rather than a local development server.
+
+### N.5 Production Database and Security
+
+- PostgreSQL 16 runs in a dedicated Docker container.
+- Database persistence is provided through a named Docker volume.
+- Database credentials and JWT secrets are stored in a protected server-side `.env.production` file.
+- Production environment files and secrets are excluded from the public GitHub repository.
+- The backend uses a production-specific CORS allowlist.
+- PostgreSQL is not directly exposed to the public internet.
+- Caddy provides HTTPS through Let's Encrypt certificates.
+
+### N.6 Production URLs and Availability
+
+| Service | URL |
+|---|---|
+| Live Frontend | https://twiggy-genie-kappa-ten.vercel.app/ |
+| Backend API | https://twiggy-genie-hari-03.indiasouthcentral.cloudapp.azure.com |
+| Health Check | https://twiggy-genie-hari-03.indiasouthcentral.cloudapp.azure.com/health |
+| MCP Endpoint | https://twiggy-genie-hari-03.indiasouthcentral.cloudapp.azure.com/mcp |
+
+The production health endpoint verifies application availability and the seeded restaurant and dish counts.
+
+> **Simulation note:** Order progression (`PLACED` -> `ACCEPTED` -> `PREPARING` -> `OUT_FOR_DELIVERY` -> `DELIVERED`) is driven by an internal background simulator (`order_simulator.py`) rather than external restaurant POS or delivery-fleet webhooks.
 
 ---
 
@@ -342,4 +572,12 @@ docker compose up --build
 
 ## P. Conclusion
 
-Twiggy Genie demonstrates how conversational AI can be safely integrated into transactional food commerce. By combining **LangGraph orchestration**, an **authenticated MCP Streamable HTTP server**, **PostgreSQL-backed persistence**, **deterministic dietary/allergen/confirmation guardrails**, and a **persistent React interface**, the platform ensures that natural-language flexibility never compromises transaction integrity or food safety.
+Twiggy Genie demonstrates how conversational AI can be safely integrated into transactional food commerce.
+
+By combining **LangGraph orchestration**, an **authenticated MCP Streamable HTTP server**, **PostgreSQL-backed persistence**, **deterministic dietary/allergen/confirmation guardrails**, and a **persistent React interface**, the platform ensures that natural-language flexibility never compromises transaction integrity or food safety.
+
+The project also demonstrates an end-to-end deployment workflow, with the React frontend hosted on Vercel and the FastAPI backend and PostgreSQL database running in Docker containers on Microsoft Azure, secured through Caddy and HTTPS.
+
+**[🚀 Explore the Live Twiggy Genie Application](https://twiggy-genie-kappa-ten.vercel.app/)**
+
+**[View the GitHub Repository](https://github.com/HariPrasad017/twiggy-genie)**
