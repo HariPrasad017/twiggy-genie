@@ -16,10 +16,12 @@ if str(BACKEND_DIR) not in sys.path:
 
 
 def _start_eval_server() -> tuple[str, uvicorn.Server, threading.Thread]:
-    if not os.environ.get("DATABASE_URL"):
-        tmp_dir = tempfile.mkdtemp(prefix="twiggy_eval_")
-        db_path = Path(tmp_dir) / "eval_twiggy.db"
-        os.environ["DATABASE_URL"] = f"sqlite:///{db_path.as_posix()}"
+    db_url = (os.environ.get("DATABASE_URL") or "").strip()
+    if not db_url or not db_url.startswith(("postgres://", "postgresql://", "postgresql+psycopg2://")):
+        raise RuntimeError(
+            "PostgreSQL-only mode: set DATABASE_URL to a valid PostgreSQL URL "
+            "before running scripts/run_evals.py (SQLite fallback has been removed)."
+        )
     os.environ.setdefault("ORDER_STATUS_DELAY_SECONDS", "5.0")
 
     from app.config import get_settings

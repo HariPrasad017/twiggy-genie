@@ -1,10 +1,11 @@
 import os
 import socket
+import subprocess
 import sys
-import tempfile
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 import pytest
 import uvicorn
 
@@ -13,13 +14,55 @@ BACKEND_DIR = ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-# Use explicit DATABASE_URL if provided (e.g. PostgreSQL); otherwise default to isolated SQLite
-if not os.environ.get("DATABASE_URL"):
-    _TMP_DIR = tempfile.mkdtemp(prefix="twiggy_test_")
-    _DB_PATH = Path(_TMP_DIR) / "test_twiggy.db"
-    os.environ["DATABASE_URL"] = f"sqlite:///{_DB_PATH.as_posix()}"
+EXPECTED_TEST_DB_NAME = "twiggy_genie_test"
+
+# Enforce PostgreSQL-only isolated test database via TEST_DATABASE_URL
+_test_db_url = (os.environ.get("TEST_DATABASE_URL") or "").strip()
+if not _test_db_url or not _test_db_url.startswith(("postgres://", "postgresql://", "postgresql+psycopg2://")):
+    raise RuntimeError(
+        "PostgreSQL-only mode: set TEST_DATABASE_URL to a valid PostgreSQL URL "
+        f"pointing to '{EXPECTED_TEST_DB_NAME}' before running pytest."
+    )
+
+_parsed_url_db = urlparse(_test_db_url).path.lstrip("/")
+if _parsed_url_db != EXPECTED_TEST_DB_NAME:
+    raise RuntimeError(
+        f"SAFETY ABORT: TEST_DATABASE_URL must target '{EXPECTED_TEST_DB_NAME}', "
+        f"got '{_parsed_url_db}'. Refusing to run tests against a non-test database."
+    )
+
+# Override DATABASE_URL for the pytest process so app, fixtures, and Alembic all use TEST_DATABASE_URL
+os.environ["DATABASE_URL"] = _test_db_url
 os.environ.setdefault("ORDER_STATUS_DELAY_SECONDS", "1.0")
 os.environ.setdefault("LLM_PROVIDER", "fallback")
+
+
+def assert_connected_to_test_db() -> str:
+    """Explicit runtime assertion verifying the active PostgreSQL connection is twiggy_genie_test."""
+    from app.database import db_session
+
+    with db_session(_test_db_url) as conn:
+        row = conn.execute("SELECT current_database() AS db").fetchone()
+        actual_db = str(row["db"]) if row else ""
+    if actual_db != EXPECTED_TEST_DB_NAME:
+        raise RuntimeError(
+            f"SAFETY ABORT: connected database is '{actual_db}', expected '{EXPECTED_TEST_DB_NAME}'."
+        )
+    return actual_db
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _verify_and_migrate_test_db():
+    assert_connected_to_test_db()
+    env = dict(os.environ)
+    env["DATABASE_URL"] = _test_db_url
+    subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=str(BACKEND_DIR),
+        env=env,
+        check=True,
+    )
+    assert_connected_to_test_db()
 
 
 @pytest.fixture(scope="session")

@@ -1,8 +1,11 @@
 import {
+  AppliedFilters,
   Cart,
+  ConversationSummary,
   DietType,
   Order,
   OrderPreview,
+  PresentationType,
   RecommendedDish,
   Restaurant,
   RestaurantMenu,
@@ -279,6 +282,30 @@ export async function cancelOrder(
   });
 }
 
+export async function listConversations(token: string): Promise<ConversationSummary[]> {
+  return apiFetch("/api/conversations", { headers: authHeaders(token) });
+}
+
+export async function getConversationMessages(
+  token: string,
+  conversationId: string
+): Promise<
+  Array<{
+    id: string;
+    role: "user" | "assistant";
+    content: string;
+    tool_calls?: ToolCallTrace[];
+    created_at?: string;
+    presentation?: PresentationType;
+    recommended_dishes?: RecommendedDish[];
+    recommended_restaurants?: Restaurant[];
+  }>
+> {
+  return apiFetch(`/api/conversations/${conversationId}/messages`, {
+    headers: authHeaders(token),
+  });
+}
+
 export async function streamChat(
   token: string,
   payload: {
@@ -287,14 +314,22 @@ export async function streamChat(
     acknowledge_over_2000?: boolean;
   },
   callbacks: {
-    onMeta?: (meta: { conversation_id: string; provider: string }) => void;
+    onMeta?: (meta: {
+      conversation_id: string;
+      provider: string;
+      intent?: string;
+      presentation?: PresentationType;
+    }) => void;
     onToolCall?: (tc: ToolCallTrace) => void;
     onToken?: (text: string) => void;
     onDone?: (done: {
       conversation_id: string;
       reply: string;
+      presentation?: PresentationType;
       tool_calls: ToolCallTrace[];
       recommended_dishes?: RecommendedDish[];
+      recommended_restaurants?: Restaurant[];
+      applied_filters?: AppliedFilters;
       provider?: string;
     }) => void;
   }

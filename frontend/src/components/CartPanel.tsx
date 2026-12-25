@@ -124,9 +124,27 @@ export const CartPanel: React.FC<CartPanelProps> = ({
                     <UtensilsCrossed className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#252323] truncate">
-                      {item.dish_name}
-                    </p>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                          item.veg_type === "veg"
+                            ? "bg-[#27845B]/12 text-[#27845B]"
+                            : item.veg_type === "egg"
+                            ? "bg-[#C88925]/15 text-[#8F600D]"
+                            : "bg-[#C64A4A]/12 text-[#C64A4A]"
+                        }`}
+                      >
+                        {item.veg_type === "nonveg" ? "NON-VEG" : item.veg_type.toUpperCase()}
+                      </span>
+                      <p className="text-xs font-bold text-[#252323] truncate">
+                        {item.dish_name}
+                      </p>
+                      {item.member_label && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-[#482C42]/10 text-[#482C42] text-[10px] font-semibold">
+                          For {item.member_label}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-[#6A5F5F] truncate">
                       {item.restaurant_name} • ₹{item.unit_price}
                     </p>
@@ -168,7 +186,9 @@ export const CartPanel: React.FC<CartPanelProps> = ({
 
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#27845B] bg-[#27845B]/10 px-3 py-1.5 rounded-xl">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-            <span>All items verified against your dietary &amp; allergen profile</span>
+            <span>
+              All items verified • One restaurant per order (mixed veg/non-veg/egg allowed from the same restaurant)
+            </span>
           </div>
 
           {exceedsBudget && budgetLimit && (

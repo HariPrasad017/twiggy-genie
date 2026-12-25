@@ -1098,7 +1098,7 @@ async def stream_agent_turn(
             conversation_id=conversation_id,
             acknowledge_over_2000=acknowledge_over_2000,
         )
-        yield f"event: meta\ndata: {json.dumps({'conversation_id': result['conversation_id'], 'provider': result['provider'], 'intent': result['intent']})}\n\n"
+        yield f"event: meta\ndata: {json.dumps({'conversation_id': result['conversation_id'], 'provider': result['provider'], 'intent': result['intent'], 'presentation': result.get('presentation', 'general')})}\n\n"
         for tc in result["tool_calls"]:
             yield f"event: tool_call\ndata: {json.dumps(tc, default=str)}\n\n"
         reply = result["reply"]
@@ -1106,7 +1106,7 @@ async def stream_agent_turn(
         for i in range(0, len(reply), chunk_size):
             chunk = reply[i : i + chunk_size]
             yield f"event: token\ndata: {json.dumps({'text': chunk})}\n\n"
-        yield f"event: done\ndata: {json.dumps({'conversation_id': result['conversation_id'], 'reply': reply, 'tool_calls': result['tool_calls'], 'recommended_dishes': result['recommended_dishes'], 'provider': result['provider']}, default=str)}\n\n"
+        yield f"event: done\ndata: {json.dumps({'conversation_id': result['conversation_id'], 'reply': reply, 'presentation': result.get('presentation', 'general'), 'tool_calls': result['tool_calls'], 'recommended_dishes': result['recommended_dishes'], 'recommended_restaurants': result.get('recommended_restaurants', []), 'applied_filters': result.get('applied_filters', {}), 'provider': result['provider']}, default=str)}\n\n"
     except Exception as exc:
         logger.exception("Error during chat streaming turn: %s", type(exc).__name__)
         yield f"event: error\ndata: {json.dumps({'error': 'Genie encountered an error while processing your request. Please try again.'})}\n\n"

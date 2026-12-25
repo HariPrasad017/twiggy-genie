@@ -48,6 +48,17 @@ export const DishCard: React.FC<DishCardProps> = ({ dish, adding, onAdd }) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#6A5F5F]">
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase border ${
+              dish.veg_type === "veg"
+                ? "bg-[#27845B]/10 text-[#27845B] border-[#27845B]/30"
+                : dish.veg_type === "egg"
+                ? "bg-[#C88925]/10 text-[#8F600D] border-[#C88925]/35"
+                : "bg-[#C64A4A]/10 text-[#C64A4A] border-[#C64A4A]/30"
+            }`}
+          >
+            {dish.veg_type === "nonveg" ? "NON-VEG" : dish.veg_type.toUpperCase()}
+          </span>
           <span className="inline-flex items-center gap-1">
             <Flame className="w-3.5 h-3.5 text-[#C88925]" />
             Spice {dish.spice_level}/5

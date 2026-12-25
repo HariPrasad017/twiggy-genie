@@ -6,6 +6,9 @@ from app.models import Dish, Restaurant, UserProfile
 ALLERGEN_ALIASES: dict[str, str] = {
     "peanut": "peanut",
     "peanuts": "peanut",
+    "p nut": "peanut",
+    "p_nut": "peanut",
+    "pnut": "peanut",
     "groundnut": "peanut",
     "groundnuts": "peanut",
     "tree_nut": "tree_nut",
@@ -79,16 +82,27 @@ def check_diet_compatibility(
     dish: Dish,
     user_diet: str,
     allow_egg_for_nonveg: bool = False,
+    ordering_mode: str = "individual",
 ) -> Tuple[bool, str | None]:
     """
     Deterministic diet rules:
-    - veg: allow only 'veg'
-    - nonveg: allow 'veg' and 'nonveg'; reject 'egg' unless separately requested & permitted
-    - eggetarian: allow 'veg' and 'egg'; reject 'nonveg'
-    - jain: require jain_friendly == True and veg_type == 'veg'
+    - In 'mixed' (Mixed / Family) ordering mode: allow 'veg', 'nonveg', and 'egg' dishes together
+      so families can order different dietary items from the same restaurant. True dish veg_type
+      metadata is always preserved and allergen/open-restaurant checks still apply.
+    - In 'individual' mode (default):
+      - veg: allow only 'veg'
+      - nonveg: allow 'veg' and 'nonveg'; reject 'egg' unless separately requested & permitted
+      - eggetarian: allow 'veg' and 'egg'; reject 'nonveg'
+      - jain: require jain_friendly == True and veg_type == 'veg'
     """
-    diet = (user_diet or "veg").strip().lower()
+    mode = (ordering_mode or "individual").strip().lower()
     dish_veg = (dish.veg_type or "").strip().lower()
+    if mode == "mixed":
+        if dish_veg not in ("veg", "nonveg", "egg"):
+            return False, f"Dish '{dish.name}' has unknown veg_type '{dish_veg}'."
+        return True, None
+
+    diet = (user_diet or "veg").strip().lower()
 
     if diet == "veg":
         if dish_veg != "veg":
@@ -139,7 +153,10 @@ def validate_dish_for_user(
         return False, f"Restaurant '{restaurant.name}' ({restaurant.id}) is currently closed."
 
     diet_ok, diet_err = check_diet_compatibility(
-        dish, profile.diet, allow_egg_for_nonveg=allow_egg_for_nonveg
+        dish,
+        profile.diet,
+        allow_egg_for_nonveg=allow_egg_for_nonveg,
+        ordering_mode=getattr(profile, "ordering_mode", "individual"),
     )
     if not diet_ok:
         return False, diet_err

@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -29,6 +30,7 @@ from app.services.guardrails import (
 
 
 CANCELLABLE_STATUSES = {"PLACED", "ACCEPTED"}
+logger = logging.getLogger("twiggy_genie.commerce_audit")
 
 
 def _compute_charges(subtotal: float) -> tuple[float, float, float]:
@@ -129,7 +131,11 @@ def search_restaurants(
         best_eta = None
         for d_row in dish_rows:
             dish = Dish.from_row(d_row)
-            diet_ok, _ = check_diet_compatibility(dish, user.profile.diet)
+            diet_ok, _ = check_diet_compatibility(
+                dish,
+                user.profile.diet,
+                ordering_mode=getattr(user.profile, "ordering_mode", "individual"),
+            )
             if not diet_ok:
                 continue
             allergen_ok, _ = check_allergen_safety(dish, combined_allergens)
@@ -254,7 +260,7 @@ def view_cart(conn: DBConnection, user: User) -> CartOut:
     cart_id = get_or_create_cart_id(conn, user.id)
     rows = conn.execute(
         """
-        SELECT ci.dish_id, ci.quantity, ci.unit_price,
+        SELECT ci.dish_id, ci.quantity, ci.unit_price, ci.member_label,
                d.name AS dish_name, d.restaurant_id, d.veg_type, d.jain_friendly,
                d.spice_level, d.allergens, d.prep_minutes,
                r.name AS restaurant_name, r.lat AS rest_lat, r.lng AS rest_lng
@@ -262,7 +268,7 @@ def view_cart(conn: DBConnection, user: User) -> CartOut:
         JOIN dishes d ON d.id = ci.dish_id
         JOIN restaurants r ON r.id = d.restaurant_id
         WHERE ci.cart_id = ?
-        ORDER BY ci.created_at ASC
+        ORDER BY ci.created_at ASC, ci.id ASC
         """,
         (cart_id,),
     ).fetchall()
@@ -301,6 +307,7 @@ def view_cart(conn: DBConnection, user: User) -> CartOut:
                 quantity=qty,
                 unit_price=unit_price,
                 line_total=line_total,
+                member_label=row["member_label"] if "member_label" in row.keys() else None,
             )
         )
 
@@ -325,6 +332,7 @@ def add_to_cart(
     dish_id: str,
     quantity: int = 1,
     allow_egg_for_nonveg: bool = False,
+    member_label: str | None = None,
 ) -> CartOut:
     if quantity <= 0:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Quantity must be >= 1.")
@@ -344,29 +352,63 @@ def add_to_cart(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=err)
 
     cart_id = get_or_create_cart_id(conn, user.id)
+    # Single-restaurant order semantics: reject mixing items from different restaurants.
+    other_rest_row = conn.execute(
+        """
+        SELECT DISTINCT d.restaurant_id, r.name AS restaurant_name
+        FROM cart_items ci
+        JOIN dishes d ON d.id = ci.dish_id
+        JOIN restaurants r ON r.id = d.restaurant_id
+        WHERE ci.cart_id = ? AND d.restaurant_id != ?
+        LIMIT 1
+        """,
+        (cart_id, dish.restaurant_id),
+    ).fetchone()
+    if other_rest_row:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Your cart currently contains items from {other_rest_row['restaurant_name']} "
+                f"({other_rest_row['restaurant_id']}). Twiggy Genie supports one restaurant per order. "
+                f"Please clear your cart or place that order before adding items from "
+                f"{rest.name} ({rest.id})."
+            ),
+        )
+
     existing = conn.execute(
         "SELECT id, quantity FROM cart_items WHERE cart_id = ? AND dish_id = ?",
         (cart_id, dish_id),
     ).fetchone()
     now = utcnow_iso()
+    clean_member = member_label.strip()[:80] if member_label and member_label.strip() else None
     if existing:
         new_qty = int(existing["quantity"]) + int(quantity)
-        conn.execute(
-            "UPDATE cart_items SET quantity = ?, unit_price = ? WHERE id = ?",
-            (new_qty, dish.price, existing["id"]),
-        )
+        if clean_member is not None:
+            conn.execute(
+                "UPDATE cart_items SET quantity = ?, unit_price = ?, member_label = ? WHERE id = ?",
+                (new_qty, dish.price, clean_member, existing["id"]),
+            )
+        else:
+            conn.execute(
+                "UPDATE cart_items SET quantity = ?, unit_price = ? WHERE id = ?",
+                (new_qty, dish.price, existing["id"]),
+            )
     else:
         conn.execute(
             """
-            INSERT INTO cart_items (id, cart_id, dish_id, quantity, unit_price, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO cart_items (id, cart_id, dish_id, quantity, unit_price, member_label, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (new_uuid(), cart_id, dish_id, int(quantity), dish.price, now),
+            (new_uuid(), cart_id, dish_id, int(quantity), dish.price, clean_member, now),
         )
 
     conn.execute("UPDATE carts SET updated_at = ? WHERE id = ?", (now, cart_id))
     _invalidate_cart_confirmations(conn, cart_id)
     conn.commit()
+    logger.info(
+        "cart_audit action=add user_id=%s cart_id=%s dish_id=%s qty_added=%s member=%s",
+        user.id, cart_id, dish_id, quantity, clean_member,
+    )
     return view_cart(conn, user)
 
 
@@ -388,11 +430,53 @@ def update_cart_item(conn: DBConnection, user: User, dish_id: str, quantity: int
     conn.execute("UPDATE carts SET updated_at = ? WHERE id = ?", (now, cart_id))
     _invalidate_cart_confirmations(conn, cart_id)
     conn.commit()
+    logger.info(
+        "cart_audit action=update user_id=%s cart_id=%s dish_id=%s new_qty=%s",
+        user.id, cart_id, dish_id, quantity,
+    )
     return view_cart(conn, user)
 
 
 def remove_from_cart(conn: DBConnection, user: User, dish_id: str) -> CartOut:
     return update_cart_item(conn, user, dish_id, 0)
+
+
+def clear_cart(conn: DBConnection, user: User) -> tuple[CartOut, int]:
+    """Atomically remove all items from the authenticated user's cart."""
+    cart_id = get_or_create_cart_id(conn, user.id)
+    now = utcnow_iso()
+    cursor = conn.execute("DELETE FROM cart_items WHERE cart_id = ?", (cart_id,))
+    removed_count = int(cursor.rowcount or 0)
+    conn.execute("UPDATE carts SET updated_at = ? WHERE id = ?", (now, cart_id))
+    _invalidate_cart_confirmations(conn, cart_id)
+    conn.commit()
+    logger.info(
+        "cart_audit action=clear user_id=%s cart_id=%s removed_rows=%s",
+        user.id, cart_id, removed_count,
+    )
+    return view_cart(conn, user), removed_count
+
+
+def remove_cart_items_bulk(conn: DBConnection, user: User, dish_ids: list[str]) -> tuple[CartOut, int]:
+    """Atomically remove a specific list of dish_ids from the authenticated user's cart."""
+    if not dish_ids:
+        return view_cart(conn, user), 0
+    cart_id = get_or_create_cart_id(conn, user.id)
+    now = utcnow_iso()
+    placeholders = ", ".join(["?"] * len(dish_ids))
+    cursor = conn.execute(
+        f"DELETE FROM cart_items WHERE cart_id = ? AND dish_id IN ({placeholders})",
+        (cart_id, *dish_ids),
+    )
+    removed_count = int(cursor.rowcount or 0)
+    conn.execute("UPDATE carts SET updated_at = ? WHERE id = ?", (now, cart_id))
+    _invalidate_cart_confirmations(conn, cart_id)
+    conn.commit()
+    logger.info(
+        "cart_audit action=bulk_remove user_id=%s cart_id=%s dish_ids=%s removed_rows=%s",
+        user.id, cart_id, ",".join(dish_ids), removed_count,
+    )
+    return view_cart(conn, user), removed_count
 
 
 def preview_order(conn: DBConnection, user: User) -> OrderPreviewOut:
@@ -401,6 +485,14 @@ def preview_order(conn: DBConnection, user: User) -> OrderPreviewOut:
     cart_out = view_cart(conn, user)
     if not cart_out.items:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Your cart is empty.")
+
+    # Enforce single-restaurant cart invariant before creating a confirmation preview.
+    distinct_rests = {i.restaurant_id for i in cart_out.items}
+    if len(distinct_rests) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Your cart contains items from multiple restaurants. Please clear your cart so all items come from one restaurant.",
+        )
 
     # Revalidate every item against current DB state, restaurant availability, diet, and allergens
     hash_inputs: list[tuple[str, int, float]] = []
@@ -431,10 +523,41 @@ def preview_order(conn: DBConnection, user: User) -> OrderPreviewOut:
         )
 
     now_dt = datetime.now(timezone.utc)
-    expires_dt = now_dt + timedelta(seconds=settings.CONFIRMATION_TTL_SECONDS)
-    confirmation_id = secrets.token_urlsafe(32)
     c_hash = _cart_hash(hash_inputs)
     eta = cart_out.estimated_eta_minutes or 25
+
+    # Reuse an active, unexpired confirmation for the exact same cart snapshot
+    existing_conf = conn.execute(
+        """
+        SELECT * FROM order_confirmations
+        WHERE user_id = ? AND cart_id = ? AND cart_hash = ?
+          AND consumed_at IS NULL AND invalidated_at IS NULL
+        ORDER BY created_at DESC LIMIT 1
+        """,
+        (user.id, cart_id, c_hash),
+    ).fetchone()
+    if existing_conf:
+        existing_exp = datetime.fromisoformat(existing_conf["expires_at"])
+        if now_dt < existing_exp:
+            return OrderPreviewOut(
+                confirmation_id=existing_conf["id"],
+                expires_at=existing_exp,
+                user_id=user.id,
+                items=cart_out.items,
+                subtotal=cart_out.subtotal,
+                delivery_fee=cart_out.delivery_fee,
+                tax=cart_out.tax,
+                total=cart_out.total,
+                eta_minutes=int(existing_conf["eta_minutes"]),
+                delivery_address=user.profile.delivery_address,
+                requires_over_2000_ack=bool(existing_conf["requires_over_2000_ack"]),
+                budget_limit=budget_limit,
+                within_budget=within_budget,
+                warnings=warnings,
+            )
+
+    expires_dt = now_dt + timedelta(seconds=settings.CONFIRMATION_TTL_SECONDS)
+    confirmation_id = secrets.token_urlsafe(32)
 
     _invalidate_cart_confirmations(conn, cart_id)
     conn.execute(
@@ -476,6 +599,45 @@ def preview_order(conn: DBConnection, user: User) -> OrderPreviewOut:
         within_budget=within_budget,
         warnings=warnings,
     )
+
+
+def acknowledge_over_2000_preview(
+    conn: DBConnection,
+    user: User,
+    confirmation_id: str,
+) -> dict[str, Any]:
+    """Explicitly record Stage-2 >₹2,000 acknowledgement against an existing unexpired preview."""
+    conf = conn.execute(
+        "SELECT * FROM order_confirmations WHERE id = ?",
+        (confirmation_id.strip(),),
+    ).fetchone()
+    if not conf or conf["user_id"] != user.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Active order preview not found.")
+    if conf["consumed_at"] is not None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Confirmation ID has already been used.")
+    if conf["invalidated_at"] is not None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Your cart changed after preview. Please preview your order again.")
+    expires_at = datetime.fromisoformat(conf["expires_at"])
+    if datetime.now(timezone.utc) > expires_at:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Your order preview expired. Please preview your order again.")
+    cart_out = view_cart(conn, user)
+    current_hash = _cart_hash([(i.dish_id, i.quantity, i.unit_price) for i in cart_out.items])
+    if current_hash != conf["cart_hash"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cart contents changed after preview. Please run preview_order again.",
+        )
+    ack_at = utcnow_iso()
+    conn.execute(
+        "UPDATE order_confirmations SET over_2000_acknowledged_at = ? WHERE id = ? AND user_id = ?",
+        (ack_at, conf["id"], user.id),
+    )
+    conn.commit()
+    logger.info(
+        "cart_audit action=ack_over_2000 user_id=%s confirmation_id=%s total=%.2f",
+        user.id, conf["id"], float(conf["total"]),
+    )
+    return {"confirmation_id": conf["id"], "total": float(conf["total"]), "over_2000_acknowledged_at": ack_at}
 
 
 def place_order(
@@ -534,6 +696,13 @@ def place_order(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Order total exceeds ₹2,000 and requires explicit user acknowledgement (acknowledge_over_2000=true).",
+        )
+
+    distinct_rests = {i.restaurant_id for i in cart_out.items}
+    if len(distinct_rests) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Your cart contains items from multiple restaurants. Only single-restaurant orders are supported.",
         )
 
     # Revalidate every item's safety & restaurant availability before placing
@@ -595,8 +764,8 @@ def place_order(
     for item in cart_out.items:
         conn.execute(
             """
-            INSERT INTO order_items (id, order_id, dish_id, dish_name, quantity, unit_price, line_total)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO order_items (id, order_id, dish_id, dish_name, quantity, unit_price, line_total, veg_type, member_label)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 new_uuid(),
@@ -606,6 +775,8 @@ def place_order(
                 item.quantity,
                 item.unit_price,
                 item.line_total,
+                item.veg_type,
+                item.member_label,
             ),
         )
 
@@ -626,7 +797,15 @@ def place_order(
 
 def _row_to_order_out(conn: DBConnection, order_row: Any) -> OrderOut:
     rest_row = conn.execute("SELECT name FROM restaurants WHERE id = ?", (order_row["restaurant_id"],)).fetchone()
-    item_rows = conn.execute("SELECT * FROM order_items WHERE order_id = ?", (order_row["id"],)).fetchall()
+    item_rows = conn.execute(
+        """
+        SELECT oi.*, d.veg_type AS dish_veg_type
+        FROM order_items oi
+        LEFT JOIN dishes d ON d.id = oi.dish_id
+        WHERE oi.order_id = ?
+        """,
+        (order_row["id"],),
+    ).fetchall()
     hist_rows = conn.execute(
         "SELECT * FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC",
         (order_row["id"],),
@@ -651,6 +830,8 @@ def _row_to_order_out(conn: DBConnection, order_row: Any) -> OrderOut:
                 quantity=int(r["quantity"]),
                 unit_price=float(r["unit_price"]),
                 line_total=float(r["line_total"]),
+                veg_type=(r["veg_type"] if "veg_type" in r.keys() and r["veg_type"] else r["dish_veg_type"]),
+                member_label=(r["member_label"] if "member_label" in r.keys() else None),
             )
             for r in item_rows
         ],

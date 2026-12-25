@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { CheckCircle2, Flame, MapPin, Save, ShieldAlert, ShieldCheck, Wallet } from "lucide-react";
 import { updateProfile } from "../api/client";
-import { DietType, UserProfile } from "../types";
+import { DietType, OrderingModeType, UserProfile } from "../types";
 import { StatusIndicator } from "./ui/StatusIndicator";
 
 interface SafetyProfileCardProps {
@@ -26,6 +26,9 @@ export const SafetyProfileCard: React.FC<SafetyProfileCardProps> = ({
 }) => {
   const [name, setName] = useState(profile.name);
   const [diet, setDiet] = useState<DietType>(profile.diet);
+  const [orderingMode, setOrderingMode] = useState<OrderingModeType>(
+    profile.ordering_mode || "individual"
+  );
   const [city, setCity] = useState(profile.city);
   const [address, setAddress] = useState(profile.delivery_address);
   const [budget, setBudget] = useState(
@@ -51,6 +54,7 @@ export const SafetyProfileCard: React.FC<SafetyProfileCardProps> = ({
       const updated = await updateProfile(token, {
         name: name.trim(),
         diet,
+        ordering_mode: orderingMode,
         city,
         delivery_address: address.trim(),
         allergens,
@@ -213,6 +217,42 @@ export const SafetyProfileCard: React.FC<SafetyProfileCardProps> = ({
               placeholder="Optional (e.g. 500)"
               className="w-full px-3.5 py-2.5 bg-[#FFF9F1] border border-[#EBC7BE] rounded-xl text-sm text-[#252323]"
             />
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-[#252323] mb-1.5">
+            Ordering Mode
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setOrderingMode("individual")}
+              className={`p-3 rounded-xl border text-left transition ${
+                orderingMode === "individual"
+                  ? "bg-[#482C42] text-white border-[#482C42]"
+                  : "bg-[#FFF9F1] text-[#252323] border-[#EBC7BE] hover:border-[#EF654A]"
+              }`}
+            >
+              <div className="text-xs font-bold">Individual</div>
+              <div className={`text-[11px] mt-0.5 ${orderingMode === "individual" ? "text-white/80" : "text-[#6A5F5F]"}`}>
+                Uses your saved {profile.diet} preference as a strict filter
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOrderingMode("mixed")}
+              className={`p-3 rounded-xl border text-left transition ${
+                orderingMode === "mixed"
+                  ? "bg-[#482C42] text-white border-[#482C42]"
+                  : "bg-[#FFF9F1] text-[#252323] border-[#EBC7BE] hover:border-[#EF654A]"
+              }`}
+            >
+              <div className="text-xs font-bold">Mixed / Family</div>
+              <div className={`text-[11px] mt-0.5 ${orderingMode === "mixed" ? "text-white/80" : "text-[#6A5F5F]"}`}>
+                Combine VEG, NON-VEG &amp; EGG dishes from the same restaurant
+              </div>
+            </button>
           </div>
         </div>
 

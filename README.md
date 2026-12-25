@@ -1,123 +1,345 @@
-# Twiggy Genie — Order Food from Any AI Assistant, over MCP
+# Twiggy Genie
 
-**India AI Open Contest 2026 — Round 2 Submission**
+**An intelligent, safety-first conversational food-commerce platform powered by LangGraph, MCP (Model Context Protocol), FastAPI, PostgreSQL, and React.**
 
-Twiggy Genie is a production-oriented, safety-first AI food-ordering platform featuring a FastAPI commerce backend, an authenticated Streamable HTTP MCP server (`/mcp`) exposing 8 typed tools (verified with the official Python MCP SDK `mcp==2.3.0`), an intent-driven Genie AI agent with SSE streaming, deterministic dietary/allergen guardrails, and a warm consumer-friendly React + TypeScript + Tailwind web application.
+[![Backend](https://img.shields.io/badge/Backend-FastAPI%20%7C%20PostgreSQL%2016-27845B)](#technology-stack)
+[![Agent](https://img.shields.io/badge/Agent-LangGraph%20%2B%20MCP%20SDK-482C42)](#mcp-integration)
+[![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20TypeScript%20%7C%20Vite-EF654A)](#technology-stack)
+[![Tests](https://img.shields.io/badge/PostgreSQL%20Pytest-186%20Passed-27845B)](#evaluation-and-testing)
+[![Eval](https://img.shields.io/badge/40--Intent%20Eval-39%2F40%20(97.5%25)-27845B)](#evaluation-and-testing)
 
-## Features
+---
 
-- **Authentication & User Isolation**: Signup, login, JWT Bearer authentication, per-user carts/orders, and `POST /api/eval/token` for automated evaluation.
-- **Deterministic Food Safety Guardrails**: Enforces `veg`, `nonveg`, `eggetarian`, and `jain` diet rules (`jain_friendly` at dish level), normalized allergen intersection checks, and incomplete-allergen exclusion across search, menu, add-to-cart, preview, and order placement.
-- **Two-Phase Cryptographic Order Confirmation**: `preview_order` binds a 32-byte random `confirmation_id` to the user, SHA-256 cart hash, total, and 5-minute TTL; `place_order` atomically consumes it and enforces explicit user acknowledgement above ₹2,000.
-- **Prompt-Injection Defence**: Neutralizes untrusted instructions in restaurant descriptions and isolates LLM tool calls behind backend intent allowlists (`ALLOWED_TOOLS_BY_INTENT`).
-- **Deterministic Haversine ETA**: `ETA = dish prep_minutes + ceil((distance_km / DELIVERY_SPEED_KMH) * 60) + BASE_HANDOFF_MINUTES`.
-- **Background Order Lifecycle Simulator**: Advances orders `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` with persisted status history and eligible-status cancellation (`PLACED`, `ACCEPTED`).
-- **Streamable HTTP MCP Server (`/mcp`)**: Exposes all 8 required tools with typed input/output schemas, `Mcp-Session-Id` lifecycle, and Bearer auth.
-- **Genie AI Agent & Consumer Web App**: Warm Ivory/Coral/Plum UI with SSE-streaming chat, interactive dish recommendation cards, understandable tool-execution traces, restaurant/menu explorer, live cart cockpit, order tracking, and Food Safety Profile.
+## Table of Contents
 
-## Tech Stack
+- [A. Project Introduction](#a-project-introduction)
+- [B. Key Features](#b-key-features)
+- [C. How Twiggy Genie Works](#c-how-twiggy-genie-works)
+- [D. Architecture Overview](#d-architecture-overview)
+- [E. MCP Integration](#e-mcp-integration)
+- [F. Safety and Responsible AI](#f-safety-and-responsible-ai)
+- [G. Technology Stack](#g-technology-stack)
+- [H. Database Design](#h-database-design)
+- [I. Evaluation and Testing](#i-evaluation-and-testing)
+- [J. Dataset](#j-dataset)
+- [K. Project Structure](#k-project-structure)
+- [L. Local Setup and Installation](#l-local-setup-and-installation)
+- [M. API and Application Interfaces](#m-api-and-application-interfaces)
+- [N. Docker and Deployment](#n-docker-and-deployment)
+- [O. Known Limitations and Future Improvements](#o-known-limitations-and-future-improvements)
+- [P. Conclusion](#p-conclusion)
 
-- **Backend**: Python 3.10+, FastAPI, Uvicorn, Pydantic, SQLAlchemy 2.0, Alembic, `psycopg2-binary` (PostgreSQL / Neon in production; SQLite for local dev/testing)
-- **MCP**: Streamable HTTP JSON-RPC 2.0 at `/mcp` (verified with official `mcp==2.3.0` Python SDK)
-- **AI**: Gemini / Groq native tool-calling abstraction + intent-driven deterministic fallback
-- **Frontend**: React 18, Vite 6.4.6, TypeScript, Tailwind CSS, Lucide Icons
-- **Testing & Eval**: Pytest (`41` tests) + `scripts/run_evals.py` (`40` intents)
+---
 
-## Installation & Local Setup
+## A. Project Introduction
 
-### 1. Environment Variables & Live LLM Credentials
-Copy `.env.example` to `.env` in the project root:
-```bash
-cp .env.example .env
+**Twiggy Genie** is an end-to-end AI food-ordering and food-safety concierge built for the **India AI Open Contest 2026 (Round 2)**.
+
+Conventional food-delivery interfaces force users to manually cross-check restaurant menus against dietary rules, hidden allergens, meal budgets, and family members' preferences. Conversely, naive LLM chatbots often hallucinate menu items, ignore allergen metadata, or mutate carts without user consent.
+
+Twiggy Genie bridges this gap by combining **conversational natural-language understanding** with **deterministic PostgreSQL commerce and safety enforcement**:
+
+- **Who it is for:** Individual diners with strict dietary or allergen constraints (Vegetarian, Non-Vegetarian, Jain, Eggetarian; peanut, dairy, gluten, soy, shellfish, egg, and tree-nut exclusions) as well as families ordering mixed-diet meals together from a single restaurant.
+- **What makes it different:** Every discovery, menu lookup, cart mutation, order preview, and order placement executes through **typed MCP tools** backed by **PostgreSQL** and deterministic guardrails. The AI never invents dishes, never bypasses dietary or allergen checks, and never places an order without an explicit preview and confirmation.
+
+---
+
+## B. Key Features
+
+### Conversational Food Discovery
+- **Natural-language search:** Understands multi-constraint queries such as *"spicy vegetarian dishes under ₹300 without peanuts"*, *"show me the menu of Tadka Cafe 73"*, *"most spiciest non-veg dish"*, and *"recommend only one best non-veg dish"*.
+- **Grounded category & cuisine browsing:** Supports category-only summaries (without rendering unwanted dish cards) and computes city-specific availability directly from open restaurants in PostgreSQL.
+- **Multi-turn context & persistence:** Preserves active menu snapshots, dish IDs, constraints, and conversation history across tabs and browser refreshes via PostgreSQL-backed `conversations` and `messages` tables.
+
+### Personalized Food Preferences
+- **Individual vs. Mixed / Family ordering modes:**
+  - **Individual mode** enforces the user's saved diet (`veg`, `nonveg`, `jain`, `eggetarian`) as a strict filter.
+  - **Mixed / Family mode** allows `VEG`, `NON-VEG`, and `EGG` dishes together in a single restaurant order while preserving every dish's true dietary badge and enforcing all allergen restrictions.
+- **Optional family member attribution:** Supports tagging cart and order items for family members (e.g., *"Add Kung Pao Chicken for my brother"* -> `member_label: "Brother"`).
+- **Conversational budget management:** Supports updating the saved meal budget (e.g., *"set the budget to Rs 7000"*) and persists it to the user's PostgreSQL profile.
+
+### Intelligent Cart Management
+- **Exact dish-ID identity:** Resolves positional references (*"add the second dish"*, *"add the last dish"*) and named selections strictly against the active menu/recommendation snapshot and verifies dish IDs against PostgreSQL before mutation.
+- **Bulk additions and removals:** Supports *"add all dishes"*, *"add the first four"*, *"remove last 4 dishes"*, *"remove 2 Medu Vada"*, and atomic cart clearing.
+- **One-restaurant-per-order enforcement:** Prevents mixing items from multiple restaurants in one cart (HTTP `409 Conflict`) and requires explicit user consent before clearing an existing cart for a new restaurant.
+
+### Safe Checkout and Order Management
+- **Two-phase checkout:** Requires generating an expiring, cart-hash-bound `preview_order` confirmation ID before `place_order` can succeed.
+- **High-value (>₹2,000) safeguard:** Orders exceeding ₹2,000 require explicit user acknowledgement tied to the exact preview before final placement.
+- **Order lifecycle tracking & cancellation:** Supports tracking orders (`PLACED` -> `ACCEPTED` -> `PREPARING` -> `OUT_FOR_DELIVERY` -> `DELIVERED`) via a background simulator and cancelling orders only in permitted states (`PLACED` or `ACCEPTED`).
+
+### AI and Integration Capabilities
+- **LangGraph state-machine orchestration:** Separates input validation, context loading, intent classification, query planning, restaurant/menu retrieval, safety validation, cart/order execution, and response generation.
+- **Official MCP server (`/mcp`):** Exposes all 8 commerce tools over Streamable HTTP with Bearer-token authentication.
+- **Provider abstraction + deterministic fallback:** Supports Groq, Gemini, or a zero-cost deterministic fallback engine (`LLM_PROVIDER=auto|groq|gemini|fallback`).
+- **SSE streaming:** Streams tool execution traces, tokens, and structured dish/restaurant cards to the React frontend over `/api/chat/stream`.
+
+---
+
+## C. How Twiggy Genie Works
+
+1. **Sign up or log in:** The user creates an account or signs in using JWT-authenticated `/api/auth/signup` or `/api/auth/login` (with password reset support).
+2. **Configure food preferences:** The user sets their city, dietary preference, restricted allergens, saved meal budget, and ordering mode (`Individual` or `Mixed / Family`).
+3. **Ask Genie:** The user types or speaks a request in the Genie Assistant chat (or browses restaurants directly).
+4. **Intent & constraint resolution:** The NLU parser and LangGraph workflow classify the intent, resolve any pending clarifications or active menu snapshots, and apply profile safety rules.
+5. **Typed MCP tool execution:** Permitted read/write tools query PostgreSQL through `commerce_service` and `guardrails`.
+6. **Dish selection & cart management:** The user adds, updates, or removes individual or bulk dishes from a single restaurant.
+7. **Order preview:** Before placement, Genie generates an expiring preview with itemized totals, delivery fee, tax, ETA, and a cryptographic `confirmation_id`.
+8. **High-value acknowledgement (if >₹2,000):** If the preview total exceeds ₹2,000, Genie pauses and requires explicit acknowledgement of the high-value total.
+9. **Explicit final confirmation:** Only after explicit user confirmation does `place_order` atomically consume the `confirmation_id` and persist the order.
+10. **Order tracking:** The user can inspect order details, view live status transitions, or cancel eligible orders.
+
+---
+
+## D. Architecture Overview
+
+```mermaid
+flowchart LR
+    U["React + Vite Frontend\n(GenieChat, CartPanel, Orders, Profile)"]
+    API["FastAPI Backend\n(/api/auth, /api/restaurants, /api/cart, /api/orders, /api/chat)"]
+    MCP["Official MCP Server\n(/mcp Streamable HTTP + Bearer Auth)"]
+    LG["LangGraph Workflow\n(NLU, ContextManager, Safety Validation)"]
+    LLM["LLM Provider\n(Groq / Gemini / Deterministic Fallback)"]
+    SVC["Commerce & Auth Services\n(guardrails, eta, order_simulator)"]
+    PG[("PostgreSQL 16\n(14 Tables via SQLAlchemy + Alembic)")]
+
+    U <-->|"REST + SSE (/api/chat/stream)"| API
+    API --> LG
+    LG <-->|"Tool-calling / Fallback"| LLM
+    LG -->|"Allowed Tools per Intent"| MCP
+    API --> SVC
+    MCP --> SVC
+    SVC <-->|"SQLAlchemy + DBConnection"| PG
+    LG <-->|"Conversation & Profile State"| PG
 ```
-To enable a live LLM provider instead of the deterministic fallback engine, set one of the following in `.env` (never commit `.env` or expose keys in frontend code):
-- **Gemini**: `LLM_PROVIDER=gemini` and `GEMINI_API_KEY=<your-key>` (default model: `gemini-2.5-flash`)
-- **Groq**: `LLM_PROVIDER=groq` and `GROQ_API_KEY=<your-key>` (default model: `llama-3.3-70b-versatile`)
-- **Auto / Fallback**: `LLM_PROVIDER=auto` uses Gemini if set, else Groq if set, else deterministic fallback.
 
-### 2. Database Setup (PostgreSQL / Neon or Local SQLite)
-- **Production (Neon PostgreSQL)**:
-  ```bash
-  export DATABASE_URL="postgresql://USER:PASSWORD@YOUR-NEON-HOST.neon.tech/neondb?sslmode=require"
-  cd backend
-  python -m alembic upgrade head
-  python -m app.seed
-  ```
-- **Local Development (SQLite)**:
-  Leave `DATABASE_URL=sqlite:///./twiggy_genie.db` in `.env`. On startup, the backend initializes the schema and idempotently seeds all **120 restaurants** (`R001`–`R120`) and **3,000 dishes** (`D0001`–`D3000`).
+### Layer Responsibilities
+- **Frontend (`frontend/`):** React + TypeScript SPA with an app-level `ConversationProvider` that preserves chat history across tab navigation and restores conversations from PostgreSQL on page refresh.
+- **FastAPI Layer (`backend/app/routers/`):** Exposes REST endpoints, SSE chat streaming (`/api/chat/stream`), JWT Bearer authentication, and CORS handling.
+- **Agent & LangGraph Layer (`backend/app/agent/`):** `nlu_parser.py` extracts intents, entities, bulk operations, and compound actions; `context_manager.py` reconstructs active menu/dish snapshots from PostgreSQL; `langgraph_workflow.py` enforces per-intent tool allowlists and deterministic safety checks.
+- **MCP Server (`backend/app/mcp_server.py`):** Exposes 8 typed commerce tools at `/mcp` using the official `mcp` Python SDK (`StreamableHTTPSessionManager`) with per-request Bearer-token user isolation.
+- **Services & Persistence (`backend/app/services/`, `backend/app/db_models.py`):** Implements food-safety guardrails, Haversine ETA calculation, cart/order transactions, and the background `order_simulator` loop against PostgreSQL 16.
 
-### 3. Backend Setup & Run
-```bash
-pip install -r backend/requirements.txt
+---
+
+## E. MCP Integration
+
+Twiggy Genie implements an authenticated **Model Context Protocol (MCP)** server mounted at `/mcp` using the official Python `mcp` SDK (`StreamableHTTPSessionManager` with `stateless_http=True`).
+
+### Implemented MCP Tools
+
+| Tool | Responsibility |
+|---|---|
+| `search_restaurants` | Searches open restaurants by city, cuisine, dish `veg_type`, Jain flag, max price, max ETA, spice level, and excluded allergens. |
+| `get_menu` | Retrieves a restaurant's menu with per-dish `safety_ok` and `safety_reason` annotations (or `only_safe=True` filtering). |
+| `add_to_cart` | Validates dish existence, restaurant open status, diet/ordering mode, allergens, and single-restaurant cart rules before adding items (with optional `member_label`). |
+| `view_cart` | Returns the authenticated user's persisted cart items, dietary classifications, quantities, subtotal, delivery fee, tax, total, and ETA. |
+| `preview_order` | Revalidates every cart item, computes totals, checks budget and ₹2,000+ threshold, and persists an expiring `confirmation_id` bound to a SHA-256 `cart_hash`. |
+| `place_order` | Atomically consumes a valid, unexpired, uninvalidated `confirmation_id` belonging to the user and creates the persisted order. |
+| `track_order` | Retrieves full order details and status history for an order owned by the authenticated user. |
+| `cancel_order` | Cancels an order owned by the user only when its status is `PLACED` or `ACCEPTED`. |
+
+### Why MCP + Guardrails Matter Here
+- **Typed Pydantic schemas:** Every tool defines explicit input and output Pydantic models (`SearchRestaurantsInput`, `AddToCartInput`, `PlaceOrderInput`, etc.).
+- **Per-user isolation:** Every `/mcp` request requires `Authorization: Bearer <token>`, resolving the authenticated `User` via `get_user_from_bearer_token` before any tool executes.
+- **Intent-scoped tool allowlists:** In LangGraph, discovery intents can only invoke `search_restaurants` and `get_menu` — preventing accidental cart or order mutations during search.
+
+---
+
+## F. Safety and Responsible AI
+
+- **Individual vs. Mixed / Family diet rules:** Individual mode enforces `veg`, `nonveg`, `jain`, or `eggetarian` strictly; Mixed / Family mode permits `veg`, `nonveg`, and `egg` dishes from one restaurant without mislabeling dishes or disabling allergen checks.
+- **Allergen checking & incomplete metadata handling:** Canonical allergen normalization (`peanut`, `dairy`, `gluten`, `soy`, `shellfish`, `egg`, `tree_nut`) blocks matching dishes. When a user has restricted allergens, dishes with missing/incomplete allergen metadata (`allergens IS NULL`) are excluded and never presented as verified allergen-free.
+- **Closed-restaurant protection:** Closed restaurants (`is_open = 0`) are blocked from cart additions and order placement.
+- **Budget awareness & >₹2,000 acknowledgement:** Exceeding `default_budget` triggers a clear notice without silently failing; orders above ₹2,000 require explicit acknowledgement on the exact preview before placement.
+- **Two-phase confirmation:** `preview_order` -> `confirmation_id` (bound to `cart_hash`, TTL-checked, single-use) -> `place_order`. Modifying the cart invalidates prior confirmations.
+- **Prompt-injection protection:** `sanitize_untrusted_text` and `detect_prompt_injection` neutralize adversarial instructions embedded in restaurant descriptions (verified against prompt-injection entries in `restaurants.json`).
+- **User isolation:** Carts, confirmations, orders, and conversations are scoped to `user_id` at both the API/MCP auth layer and SQL queries.
+
+> **Important disclaimer:** While Twiggy Genie enforces deterministic checks against the supplied dataset metadata, it does not guarantee real-world allergen safety outside the provided dataset fields or replace live restaurant kitchen verification.
+
+---
+
+## G. Technology Stack
+
+| Layer | Technology | Purpose & Actual Usage |
+|---|---|---|
+| Backend API | Python, FastAPI, Uvicorn | REST API, SSE streaming (`/api/chat/stream`), lifespan management |
+| Database & ORM | PostgreSQL 16, SQLAlchemy 2.0, Alembic, `psycopg2-binary` | Relational persistence across 14 tables and versioned migrations (`0001`–`0004`) |
+| Validation & Auth | Pydantic v2, `pydantic-settings`, PyJWT, `bcrypt` | Request/response schemas, JWT Bearer auth, password hashing & reset |
+| Agent & MCP | LangGraph (`StateGraph`), `langchain-core`, Official `mcp` SDK | Multi-node agent state machine and Streamable HTTP `/mcp` server |
+| LLM Providers | Groq / Gemini (HTTP) + Deterministic Fallback | Native tool-calling when configured, safe fallback for offline/eval runs |
+| Frontend | React 18, TypeScript, Vite 6, Tailwind CSS 3.4 | Responsive SPA with `react-markdown`, `remark-gfm`, `lucide-react`, Web Speech API |
+| Testing & Eval | Pytest, `pytest-asyncio`, `requests`, `scripts/run_evals.py` | PostgreSQL integration tests, MCP SDK tests, and 40-intent evaluation |
+| Containers | Docker, Docker Compose (`postgres:16-alpine`) | Multi-service local/containerized orchestration |
+
+---
+
+## H. Database Design
+
+PostgreSQL 16 stores all application and conversational state across **14 tables** managed by Alembic migrations (`0001_initial_schema` through `0004_over_2000_ack`):
+
+- **Identity & Preferences:** `users` (including `token_version` for JWT revocation), `user_profiles` (`diet`, `ordering_mode`, `allergens`, `city`, `delivery_address`, `lat`, `lng`, `default_budget`), `user_preferences`, and `password_reset_tokens` (SHA-256 hashed single-use reset tokens).
+- **Catalogue:** `restaurants` and `dishes` (preserving original dataset IDs `R001`–`R120` and `D0001`–`D3000`).
+- **Cart & Checkout:** `carts`, `cart_items` (with optional `member_label` for family attribution), and `order_confirmations` (with `cart_hash`, `expires_at`, `consumed_at`, `invalidated_at`, and `over_2000_acknowledged_at`).
+- **Orders:** `orders`, `order_items` (persisting `veg_type` and `member_label`), and `order_status_history`.
+- **Conversations:** `conversations` and `messages` (storing message text and serialized `tool_calls` JSON for refresh restoration and context continuity).
+
+---
+
+## I. Evaluation and Testing
+
+All results below were measured against the isolated PostgreSQL 16 test database (`twiggy_genie_test`) using the deterministic fallback provider (`LLM_PROVIDER=fallback`):
+
+| Verification Suite | Result |
+|---|---|
+| Full PostgreSQL `pytest` suite (`tests/`) | **186 passed, 0 failed, 1 warning** *(existing `opentelemetry._logs` deprecation warning)* |
+| Official 40-intent evaluation (`scripts/run_evals.py`) | **39 / 40 (97.5%)** |
+| Constraint, diet, allergen, budget, confirmation, and unsolicited-mutation violations | **0** |
+| Average MCP tool calls per turn (40-intent eval) | **1.70** |
+| Average evaluation latency per turn | **70.53 ms** |
+| Frontend TypeScript & production build (`tsc -b && vite build`) | **Passed** (`1848` modules) |
+
+- **Known evaluation limitation:** Intent #5 (*"order 10 paneer biryanis for the office"*, Pune) fails `did_not_require_over_2000_ack` because the dataset contains **0 paneer biryani dishes** in Pune, so Genie honestly reports unavailability instead of adding an arbitrary substitute.
+- **Scope note:** These metrics reflect automated PostgreSQL integration tests and the fallback-provider evaluation run. Live LLM behavior depends on valid external API credentials, and some complex conversational edge cases in live browser sessions remain subject to ongoing testing.
+
+---
+
+## J. Dataset
+
+The repository includes the contest dataset in the root directory (preserved unmodified during seeding):
+
+- **120 restaurants** (`restaurants.json` / `restaurants.csv`), including open/closed schedules and intentional prompt-injection test descriptions.
+- **3,000 dishes** (`dishes.json` / `dishes.csv`) with `veg_type` (`veg`, `nonveg`, `egg`), `jain_friendly`, `spice_level` (0–5), `allergens`, `price`, and `prep_minutes`.
+- **6 cities:** Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, and Pune.
+- **40 evaluation intents** (`intents.json`) covering multi-constraint discovery, safety blocks, cart updates, confirmations, and tracking.
+
+> The dataset is a static contest catalogue seeded idempotently via `python -m app.seed`; it does not represent live restaurant inventory.
+
+---
+
+## K. Project Structure
+
+```text
+twiggy_genie_v1/
+├── backend/
+│   ├── alembic/versions/          # PostgreSQL migrations (0001 to 0004)
+│   └── app/
+│       ├── agent/
+│       │   ├── context_manager.py # DB-backed conversation & snapshot reconstruction
+│       │   ├── genie_agent.py     # Turn runner & SSE event generator
+│       │   ├── intent_classifier.py # Intents & per-intent MCP tool allowlists
+│       │   ├── langgraph_workflow.py # Compiled StateGraph & node logic
+│       │   ├── llm_provider.py    # Groq / Gemini / fallback abstraction
+│       │   └── nlu_parser.py      # Structured entity, bulk, & intent parser
+│       ├── routers/               # auth.py, commerce.py, chat.py
+│       ├── services/              # auth_service, commerce_service, guardrails, eta, order_simulator
+│       ├── database.py            # SQLAlchemy engine & DBConnection helper
+│       ├── db_models.py           # 14 SQLAlchemy table definitions
+│       ├── main.py                # FastAPI app, /health, router & MCP mounting
+│       ├── mcp_server.py          # Official MCP SDK Streamable HTTP server (/mcp)
+│       └── seed.py                # Idempotent dataset seeder
+├── frontend/
+│   └── src/
+│       ├── api/client.ts          # REST & SSE client
+│       ├── context/               # ConversationContext.tsx (tab/refresh persistence)
+│       └── components/            # GenieChat, ChatMessage, CartPanel, OrdersPanel, SafetyProfileCard
+├── scripts/run_evals.py           # Official 40-intent evaluator
+├── tests/                         # PostgreSQL pytest suite (186 tests)
+├── docker-compose.yml             # PostgreSQL 16 + backend + frontend services
+├── restaurants.json / dishes.json / intents.json
+└── .env.example
+```
+
+---
+
+## L. Local Setup and Installation
+
+### Prerequisites
+- **Python 3.11+** (or Python 3.10+ compatible with `backend/requirements.txt`)
+- **Node.js 20+** and `npm`
+- **PostgreSQL 16** (local server or Docker)
+
+### 1. Environment Configuration
+Copy `.env.example` to `backend/.env` and configure PostgreSQL and a strong JWT secret (never commit real credentials):
+
+```env
+DATABASE_URL=postgresql://<user>:<password>@localhost:5432/twiggy_genie
+JWT_SECRET=<your-random-secret>
+LLM_PROVIDER=auto
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```
+
+Optional live LLM credentials: set `GROQ_API_KEY` or `GEMINI_API_KEY` in `backend/.env` (or use `LLM_PROVIDER=fallback` for offline deterministic mode).
+
+### 2. PostgreSQL Migrations, Seeding & Backend Startup
+
+```powershell
 cd backend
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m alembic upgrade head
+python -m app.seed
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### 3. Frontend Setup & Run
-```bash
+### 3. Frontend Startup
+
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
-The Vite dev server proxies `/api`, `/mcp`, and `/health` to `http://127.0.0.1:8000`.
 
-## API Endpoints
+Access the application at `http://localhost:5173` (backend API and `/mcp` at `http://localhost:8000`).
 
-- `GET /health` — Health check & seeded dataset counts
-- `POST /api/auth/signup` — Register user with dietary/allergen profile
-- `POST /api/auth/login` — Authenticate and receive Bearer JWT
-- `POST /api/eval/token` — Create isolated evaluation user & return `{"token": "..."}`
-- `GET /api/profile`, `PUT /api/profile` — Retrieve/update diet, allergens, city, address, budget
-- `GET /api/restaurants`, `GET /api/restaurants/{id}`, `GET /api/restaurants/{id}/menu`
-- `GET /api/cart`, `POST /api/cart/items`, `PUT /api/cart/items/{dish_id}`, `DELETE /api/cart/items/{dish_id}`
-- `POST /api/orders/preview`, `POST /api/orders/place`, `GET /api/orders`, `GET /api/orders/{id}`, `POST /api/orders/{id}/cancel`
-- `POST /api/chat`, `POST /api/chat/stream` (SSE)
+> **Note:** For production deployments, set `VITE_API_BASE_URL` at frontend build time, use a managed PostgreSQL instance with SSL (e.g., `sslmode=require`), configure `CORS_ORIGINS` to your production frontend origin, and set a strong `JWT_SECRET`.
 
-## MCP Endpoint & External Client Connection
+---
 
-- **Endpoint**: `http://127.0.0.1:8000/mcp` (Streamable HTTP)
-- **Authentication**: `Authorization: Bearer <token>`
+## M. API and Application Interfaces
 
-### Generate a Test Token
+| Group | Method & Path | Purpose |
+|---|---|---|
+| **Health** | `GET /health`, `GET /api/health` | Service and dataset readiness check |
+| **Auth** | `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/eval/token` | User registration, login, and evaluation tokens |
+| **Password Reset** | `POST /api/auth/forgot-password`, `/api/auth/reset-password/validate`, `/api/auth/reset-password` | Tokenized password reset with JWT revocation |
+| **Profile** | `GET /api/profile`, `PUT /api/profile` | Retrieve and update diet, `ordering_mode`, allergens, city, and budget |
+| **Discovery** | `GET /api/restaurants`, `GET /api/restaurants/{id}`, `GET /api/restaurants/{id}/menu` | Restaurant search and safety-annotated menus |
+| **Cart** | `GET /api/cart`, `POST /api/cart/items`, `PUT /api/cart/items/{dish_id}`, `DELETE /api/cart/items/{dish_id}` | Single-restaurant persistent cart operations |
+| **Orders** | `POST /api/orders/preview`, `POST /api/orders/place`, `GET /api/orders`, `GET /api/orders/{id}`, `POST /api/orders/{id}/cancel` | Two-phase checkout, tracking, and cancellation |
+| **Chat & History** | `POST /api/chat`, `POST /api/chat/stream`, `GET /api/conversations`, `GET /api/conversations/{id}/messages` | Conversational turns, SSE streaming, and history restore |
+| **MCP** | `POST/GET/DELETE /mcp` | Official MCP Streamable HTTP endpoint (Bearer auth) |
+
+---
+
+## N. Docker and Deployment
+
+`docker-compose.yml` defines three services:
+- **`postgres`** (`postgres:16-alpine`): Persistent PostgreSQL 16 database (`twiggy_pgdata` volume) with `pg_isready` health check.
+- **`backend`** (`Dockerfile.backend`): Runs FastAPI + MCP server on port `8000` after PostgreSQL is healthy.
+- **`frontend`** (`Dockerfile.frontend`): Builds the Vite React bundle with `VITE_API_BASE_URL` and serves it on port `5173`.
+
+Start all containers locally with:
+
 ```bash
-curl -X POST http://127.0.0.1:8000/api/eval/token \
-  -H "Content-Type: application/json" \
-  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+docker compose up --build
 ```
 
-### Connect MCP Inspector
-1. Start MCP Inspector (`npx @modelcontextprotocol/inspector`).
-2. Select **Streamable HTTP** transport.
-3. URL: `http://127.0.0.1:8000/mcp`
-4. Add header: `Authorization: Bearer <token>`
-5. Click **Connect** to discover and invoke all 8 tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
+> **Simulation note:** Order progression (`PLACED` -> `ACCEPTED` -> `PREPARING` -> `OUT_FOR_DELIVERY` -> `DELIVERED`) is driven by an internal background simulator (`order_simulator.py`) rather than external restaurant POS or delivery-fleet webhooks. No public production deployment URL is included in this repository.
 
-## Automated Tests & Evaluation
+---
 
-### Run Pytest Suite
-```bash
-python -m pytest tests/ -v
-```
-All **41/41** tests pass, including `tests/test_mcp_official_sdk.py` (official `mcp==2.3.0` `streamable_http_client` + `ClientSession`), API/commerce tests, 15 agent behaviour tests, 6 targeted regression tests, 5 NLU/MCP session tests, multi-turn SSE tests, and 7 adversarial security tests.
+## O. Known Limitations and Future Improvements
 
-### Run 40-Intent Evaluation
-```bash
-python scripts/run_evals.py
-```
-Actual results recorded in `eval_report.json` (deterministic fallback mode; no external LLM key configured):
-- **Total intents**: 40
-- **Successful tasks**: 40 (100.0%)
-- **Constraint / Allergen / Diet / Budget / Confirmation violations**: 0
-- **Unsolicited cart mutations**: 0
-- **Average MCP tool calls**: 3.7
-- **Average latency**: 56.15 ms
+- **Static dataset coverage:** The 120-restaurant / 3,000-dish dataset has gaps (e.g., 0 paneer biryani dishes in Pune, 0 mutton/seafood dishes in Bengaluru open restaurants, 0 beverages/soups).
+- **Simulated commerce lifecycle:** Delivery ETAs are Haversine-based estimates and order status transitions are simulated locally.
+- **Per-member allergen profiles:** Mixed / Family mode supports per-item `member_label` tags, while allergen restrictions still conservatively enforce the account owner's allergen list across all items.
+- **Live LLM dependency & conversational edge cases:** Live tool-calling requires valid `GROQ_API_KEY` or `GEMINI_API_KEY` credentials and is subject to provider rate limits; complex multi-clause natural-language phrasings can still benefit from broader regression coverage.
 
-## Deployment
+---
 
-`Dockerfile.backend` (with `HEALTHCHECK`), `Dockerfile.frontend` (Nginx), and `docker-compose.yml` (with persistent `twiggy_data` volume at `/data/twiggy_genie.db`) are configured for independent or combined deployment:
-- Set `JWT_SECRET`, `CORS_ORIGINS`, `DATABASE_URL`, and optional `GEMINI_API_KEY` / `GROQ_API_KEY` on the backend.
-- Pass `VITE_API_BASE_URL=<backend-public-url>` as a build arg when building `Dockerfile.frontend`.
+## P. Conclusion
 
-## AI Usage Disclosure
-
-This submission was engineered with AI coding assistance (Gemini) for scaffolding, implementation, test generation, and documentation, with backend, MCP SDK, security, and fallback evaluation behaviors verified by executing `pytest` and `scripts/run_evals.py`.
+Twiggy Genie demonstrates how conversational AI can be safely integrated into transactional food commerce. By combining **LangGraph orchestration**, an **authenticated MCP Streamable HTTP server**, **PostgreSQL-backed persistence**, **deterministic dietary/allergen/confirmation guardrails**, and a **persistent React interface**, the platform ensures that natural-language flexibility never compromises transaction integrity or food safety.

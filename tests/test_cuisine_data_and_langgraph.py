@@ -169,7 +169,9 @@ def test_dataset_preprocessing_handles_corruption_and_is_idempotent(tmp_path):
     assert res2["after_counts"] == res1["after_counts"]
 
 
-def test_real_dataset_quality_and_db_seeding(tmp_path):
+def test_real_dataset_quality_and_db_seeding():
+    import os
+
     root = Path(__file__).resolve().parent.parent
     qr = inspect_dataset(root)
     assert qr["files"]["restaurants.json"]["total_records"] == 120
@@ -178,9 +180,11 @@ def test_real_dataset_quality_and_db_seeding(tmp_path):
     assert qr["cross_file_consistency"]["restaurant_mismatch_count"] == 0
     assert qr["cross_file_consistency"]["dish_mismatch_count"] == 0
 
-    db_url = f"sqlite:///{(tmp_path / 'seeded.db').as_posix()}"
+    db_url = os.environ["TEST_DATABASE_URL"]
     init_db(db_url)
     with db_session(db_url) as conn:
+        db_name = conn.execute("SELECT current_database() AS db").fetchone()["db"]
+        assert db_name == "twiggy_genie_test"
         s1 = seed_database(conn)
         assert s1["restaurants"] == 120
         assert s1["dishes"] == 3000

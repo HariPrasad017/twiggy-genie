@@ -10,3 +10,17 @@ frontend/dist/
 .venv/
 venv/
 backend/.dev_emails/
+
+# Generated TypeScript files
+*.tsbuildinfo
+
+# Local environment and secrets
+.env.*
+!.env.example
+
+# Coverage and tool caches
+.coverage
+htmlcov/
+.mypy_cache/
+
+!**/.env.example

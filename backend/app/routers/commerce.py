@@ -98,7 +98,9 @@ def add_cart_item(
     user: User = Depends(get_current_user),
     conn: DBConnection = Depends(get_db),
 ):
-    return commerce_service.add_to_cart(conn, user, req.dish_id, req.quantity)
+    return commerce_service.add_to_cart(
+        conn, user, req.dish_id, req.quantity, member_label=req.member_label
+    )
 
 
 @router.put("/cart/items/{dish_id}", response_model=CartOut)

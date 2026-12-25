@@ -137,6 +137,7 @@ def load_user_by_id(conn: DBConnection, user_id: str) -> User | None:
         default_budget=float(prof_row["default_budget"]) if prof_row["default_budget"] is not None else None,
         max_spice_level=int(pref_row["max_spice_level"]) if pref_row else 5,
         preferred_cuisines=json.loads(pref_row["preferred_cuisines"] or "[]") if pref_row else [],
+        ordering_mode=(prof_row["ordering_mode"] if "ordering_mode" in prof_row.keys() and prof_row["ordering_mode"] else "individual"),
     )
     return User(
         id=row["id"],
@@ -191,6 +192,7 @@ def _create_user_records(
     city: str,
     delivery_address: str | None,
     default_budget: float | None,
+    ordering_mode: str = "individual",
 ) -> User:
     now = utcnow_iso()
     user_id = new_uuid()
@@ -208,10 +210,10 @@ def _create_user_records(
     )
     conn.execute(
         """
-        INSERT INTO user_profiles (id, user_id, diet, allergens, city, delivery_address, lat, lng, default_budget, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO user_profiles (id, user_id, diet, ordering_mode, allergens, city, delivery_address, lat, lng, default_budget, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
-        (profile_id, user_id, diet, json.dumps(norm_allergens), canonical_city, addr, lat, lng, default_budget, now),
+        (profile_id, user_id, diet, ordering_mode or "individual", json.dumps(norm_allergens), canonical_city, addr, lat, lng, default_budget, now),
     )
     conn.execute(
         """
@@ -245,6 +247,7 @@ def signup_user(conn: DBConnection, req: SignupRequest) -> tuple[User, str]:
         city=req.city,
         delivery_address=req.delivery_address,
         default_budget=req.default_budget,
+        ordering_mode=req.ordering_mode or "individual",
     )
     token = create_access_token(user.id, user.email, is_eval=False)
     return user, token
@@ -312,6 +315,7 @@ def update_user_profile(conn: DBConnection, user: User, req: ProfileUpdateReques
         delivery_address = req.delivery_address.strip()
 
     diet = req.diet if req.diet is not None else user.profile.diet
+    ordering_mode = req.ordering_mode if req.ordering_mode is not None else getattr(user.profile, "ordering_mode", "individual")
     allergens = (
         sorted(normalize_allergen_list(req.allergens))
         if req.allergens is not None
@@ -322,10 +326,10 @@ def update_user_profile(conn: DBConnection, user: User, req: ProfileUpdateReques
     conn.execute(
         """
         UPDATE user_profiles
-        SET diet = ?, allergens = ?, city = ?, delivery_address = ?, lat = ?, lng = ?, default_budget = ?, updated_at = ?
+        SET diet = ?, ordering_mode = ?, allergens = ?, city = ?, delivery_address = ?, lat = ?, lng = ?, default_budget = ?, updated_at = ?
         WHERE user_id = ?
         """,
-        (diet, json.dumps(allergens), city, delivery_address, lat, lng, default_budget, now, user.id),
+        (diet, ordering_mode, json.dumps(allergens), city, delivery_address, lat, lng, default_budget, now, user.id),
     )
 
     max_spice = req.max_spice_level if req.max_spice_level is not None else user.profile.max_spice_level

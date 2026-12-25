@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 
 DietType = Literal["veg", "nonveg", "jain", "eggetarian"]
+OrderingModeType = Literal["individual", "mixed"]
 OrderStatusType = Literal[
     "PLACED",
     "ACCEPTED",
@@ -21,6 +22,7 @@ class SignupRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     password: str = Field(min_length=6, max_length=128)
     diet: DietType = "veg"
+    ordering_mode: OrderingModeType = "individual"
     allergens: list[str] = Field(default_factory=list)
     city: str = "Bengaluru"
     delivery_address: Optional[str] = None
@@ -42,6 +44,7 @@ class TokenResponse(BaseModel):
 
 class EvalTokenRequest(BaseModel):
     diet: DietType = "veg"
+    ordering_mode: OrderingModeType = "individual"
     allergens: list[str] = Field(default_factory=list)
     city: str = "Bengaluru"
     budget: Optional[float] = Field(default=None, gt=0)
@@ -78,6 +81,7 @@ class ValidateResetTokenResponse(BaseModel):
 class ProfileUpdateRequest(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
     diet: Optional[DietType] = None
+    ordering_mode: Optional[OrderingModeType] = None
     allergens: Optional[list[str]] = None
     city: Optional[str] = None
     delivery_address: Optional[str] = None
@@ -93,6 +97,7 @@ class ProfileResponse(BaseModel):
     email: str
     name: str
     diet: DietType
+    ordering_mode: OrderingModeType = "individual"
     allergens: list[str]
     city: str
     delivery_address: str
@@ -147,6 +152,7 @@ class RestaurantMenuOut(BaseModel):
 class CartItemInput(BaseModel):
     dish_id: str
     quantity: int = Field(default=1, ge=1, le=50)
+    member_label: Optional[str] = Field(default=None, max_length=80)
 
 
 class CartUpdateInput(BaseModel):
@@ -165,6 +171,7 @@ class CartItemOut(BaseModel):
     quantity: int
     unit_price: float
     line_total: float
+    member_label: Optional[str] = None
 
 
 class CartOut(BaseModel):
@@ -207,6 +214,8 @@ class OrderItemOut(BaseModel):
     quantity: int
     unit_price: float
     line_total: float
+    veg_type: Optional[str] = None
+    member_label: Optional[str] = None
 
 
 class OrderStatusEventOut(BaseModel):

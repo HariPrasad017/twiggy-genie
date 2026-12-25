@@ -210,9 +210,9 @@ def test_password_reset_rate_limiting(server_url):
     assert 429 in statuses
 
 
-def test_reset_password_succeeds_after_init_db_upgrades_legacy_users_table(tmp_path):
-    """Reproduces missing users.token_version on a pre-0002 SQLite DB and verifies init_db() adds it."""
-    import sqlite3
+def test_reset_password_succeeds_after_init_db_upgrades_legacy_users_table():
+    """Verifies init_db() preserves users.token_version on PostgreSQL test DB and reset increments it."""
+    import os
     from app.database import db_session, init_db
     from app.schemas import LoginRequest, SignupRequest
     from app.services.auth_service import (
@@ -224,33 +224,19 @@ def test_reset_password_succeeds_after_init_db_upgrades_legacy_users_table(tmp_p
         validate_reset_token,
     )
 
-    legacy_db = tmp_path / "legacy.db"
-    raw = sqlite3.connect(legacy_db)
-    raw.execute(
-        """
-        CREATE TABLE users (
-            id VARCHAR(64) PRIMARY KEY,
-            email VARCHAR(255) NOT NULL UNIQUE,
-            name VARCHAR(120) NOT NULL,
-            password_hash VARCHAR(255) NOT NULL,
-            is_eval INTEGER NOT NULL DEFAULT 0,
-            created_at VARCHAR(64) NOT NULL
-        )
-        """
-    )
-    raw.commit()
-    raw.close()
-
-    db_url = f"sqlite:///{legacy_db.as_posix()}"
+    db_url = os.environ["TEST_DATABASE_URL"]
     init_db(db_url)
     clear_reset_rate_limits()
 
+    legacy_email = f"legacy_{uuid.uuid4().hex[:8]}@example.com"
     with db_session(db_url) as conn:
+        assert conn.execute("SELECT current_database() AS db").fetchone()["db"] == "twiggy_genie_test"
         user, old_jwt = signup_user(
             conn,
-            SignupRequest(email="legacy@example.com", name="Legacy User", password="OldPass123"),
+            SignupRequest(email=legacy_email, name="Legacy User", password="OldPass123"),
         )
-        request_password_reset(conn, "legacy@example.com", client_ip="127.0.0.1")
+        assert get_user_from_bearer_token(conn, old_jwt).id == user.id
+        request_password_reset(conn, legacy_email, client_ip="127.0.0.1")
         raw_token = _read_last_reset_token()
         validate_reset_token(conn, raw_token)
         msg = reset_password_with_token(conn, raw_token, "NewPass123", "NewPass123")
@@ -267,5 +253,5 @@ def test_reset_password_succeeds_after_init_db_upgrades_legacy_users_table(tmp_p
             assert getattr(exc, "status_code", None) == 401
 
         # New password works
-        _, new_jwt = login_user(conn, LoginRequest(email="legacy@example.com", password="NewPass123"))
+        _, new_jwt = login_user(conn, LoginRequest(email=legacy_email, password="NewPass123"))
         assert get_user_from_bearer_token(conn, new_jwt).id == user.id

@@ -1,9 +1,8 @@
 from contextlib import contextmanager
 import logging
-from pathlib import Path
 import time
 from typing import Any, Generator
-from sqlalchemy import create_engine, event, inspect, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 from app.config import get_settings
@@ -14,19 +13,24 @@ logger = logging.getLogger(__name__)
 
 def normalize_database_url(database_url: str) -> str:
     """
-    Normalize PostgreSQL URLs (e.g. Neon/Render/Heroku 'postgres://')
+    Normalize and validate PostgreSQL URLs (e.g. Neon/Render/Heroku 'postgres://')
     to SQLAlchemy 2.0 compatible 'postgresql+psycopg2://'.
-    Preserves SQLite URLs unchanged.
+    PostgreSQL is the ONLY supported database engine; SQLite and empty URLs are rejected.
     """
     url = (database_url or "").strip()
+    if not url:
+        raise ValueError(
+            "DATABASE_URL is required and must point to a PostgreSQL database (SQLite is not supported)."
+        )
     if url.startswith("postgres://"):
         url = "postgresql+psycopg2://" + url[len("postgres://"):]
     elif url.startswith("postgresql://") and "+psycopg2" not in url and "+psycopg" not in url:
         url = "postgresql+psycopg2://" + url[len("postgresql://"):]
-    if url.startswith("sqlite:///"):
-        path_str = url[len("sqlite:///"):]
-        if path_str and path_str != ":memory:":
-            Path(path_str).parent.mkdir(parents=True, exist_ok=True)
+    if not url.startswith("postgresql"):
+        raise ValueError(
+            "Twiggy Genie enforces PostgreSQL-only mode. "
+            "Set DATABASE_URL to a valid postgresql:// URL (SQLite is not supported)."
+        )
     return url
 
 
@@ -37,21 +41,6 @@ def is_postgres_url(database_url: str | None = None) -> bool:
 
 def _build_engine(database_url: str) -> Engine:
     url = normalize_database_url(database_url)
-    if url.startswith("sqlite"):
-        eng = create_engine(
-            url,
-            connect_args={"check_same_thread": False, "timeout": 30.0},
-            pool_pre_ping=True,
-        )
-
-        @event.listens_for(eng, "connect")
-        def _set_sqlite_pragma(dbapi_conn, _connection_record):
-            cursor = dbapi_conn.cursor()
-            cursor.execute("PRAGMA foreign_keys=ON")
-            cursor.close()
-
-        return eng
-
     # PostgreSQL (supports Neon SSL via sslmode=require in URL or connect_args)
     connect_args: dict[str, Any] = {}
     if "neon.tech" in url and "sslmode=" not in url:
@@ -104,14 +93,43 @@ def wait_for_db(database_url: str | None = None, max_attempts: int = 10, delay_s
 
 
 def _ensure_schema_columns(engine: Engine) -> None:
-    """Ensure additive columns exist on pre-existing tables created before Alembic 0002."""
+    """Ensure additive columns exist on pre-existing tables created before newer Alembic revisions."""
     insp = inspect(engine)
-    if "users" in insp.get_table_names():
-        user_cols = {col["name"] for col in insp.get_columns("users")}
-        if "token_version" not in user_cols:
-            with engine.begin() as conn:
+    table_names = set(insp.get_table_names())
+    with engine.begin() as conn:
+        if "users" in table_names:
+            user_cols = {col["name"] for col in insp.get_columns("users")}
+            if "token_version" not in user_cols:
                 conn.execute(
                     text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0")
+                )
+        if "user_profiles" in table_names:
+            prof_cols = {col["name"] for col in insp.get_columns("user_profiles")}
+            if "ordering_mode" not in prof_cols:
+                conn.execute(
+                    text("ALTER TABLE user_profiles ADD COLUMN ordering_mode VARCHAR(20) NOT NULL DEFAULT 'individual'")
+                )
+        if "cart_items" in table_names:
+            ci_cols = {col["name"] for col in insp.get_columns("cart_items")}
+            if "member_label" not in ci_cols:
+                conn.execute(
+                    text("ALTER TABLE cart_items ADD COLUMN member_label VARCHAR(80)")
+                )
+        if "order_items" in table_names:
+            oi_cols = {col["name"] for col in insp.get_columns("order_items")}
+            if "veg_type" not in oi_cols:
+                conn.execute(
+                    text("ALTER TABLE order_items ADD COLUMN veg_type VARCHAR(20)")
+                )
+            if "member_label" not in oi_cols:
+                conn.execute(
+                    text("ALTER TABLE order_items ADD COLUMN member_label VARCHAR(80)")
+                )
+        if "order_confirmations" in table_names:
+            oc_cols = {col["name"] for col in insp.get_columns("order_confirmations")}
+            if "over_2000_acknowledged_at" not in oc_cols:
+                conn.execute(
+                    text("ALTER TABLE order_confirmations ADD COLUMN over_2000_acknowledged_at VARCHAR(64)")
                 )
 
 
@@ -125,7 +143,7 @@ def init_db(database_url: str | None = None) -> None:
 class DBConnection:
     """
     Thin SQLAlchemy Session wrapper providing familiar .execute(sql, params)
-    using dialect-agnostic named or positional bindings across PostgreSQL and SQLite.
+    using PostgreSQL bindings.
     """
 
     def __init__(self, session: Session) -> None:
@@ -177,7 +195,7 @@ class DBConnection:
 
 
 class _RowResultProxy:
-    """Adapter exposing RowMapping (dict-like + indexable) for both PostgreSQL and SQLite."""
+    """Adapter exposing RowMapping (dict-like + indexable) for PostgreSQL rows."""
 
     def __init__(self, sa_result) -> None:
         self._sa_result = sa_result

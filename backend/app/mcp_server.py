@@ -52,6 +52,7 @@ class GetMenuOutput(RestaurantMenuOut):
 class AddToCartInput(BaseModel):
     dish_id: str = Field(description="Dish ID, e.g. D0001.")
     quantity: int = Field(default=1, ge=1, le=50, description="Quantity to add.")
+    member_label: Optional[str] = Field(default=None, max_length=80, description="Optional family member label, e.g. Dad, Mom, Brother.")
 
 
 class AddToCartOutput(CartOut):
@@ -139,7 +140,9 @@ def _handle_get_menu(conn: DBConnection, user: User, args: GetMenuInput) -> dict
 
 
 def _handle_add_to_cart(conn: DBConnection, user: User, args: AddToCartInput) -> dict[str, Any]:
-    cart = commerce_service.add_to_cart(conn, user, args.dish_id, args.quantity)
+    cart = commerce_service.add_to_cart(
+        conn, user, args.dish_id, args.quantity, member_label=args.member_label
+    )
     return cart.model_dump(mode="json")
 
 

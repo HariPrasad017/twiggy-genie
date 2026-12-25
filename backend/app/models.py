@@ -27,6 +27,7 @@ class UserProfile:
     default_budget: float | None = None
     max_spice_level: int = 5
     preferred_cuisines: list[str] = field(default_factory=list)
+    ordering_mode: str = "individual"  # "individual" | "mixed"
 
 
 @dataclass

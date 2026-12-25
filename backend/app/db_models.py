@@ -35,6 +35,7 @@ class UserProfileTable(Base):
     id = Column(String(64), primary_key=True)
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
     diet = Column(String(32), nullable=False, default="veg")
+    ordering_mode = Column(String(20), nullable=False, default="individual", server_default="individual")
     allergens = Column(Text, nullable=False, default="[]")
     city = Column(String(80), nullable=False, default="Bengaluru")
     delivery_address = Column(String(300), nullable=False, default="MG Road, Bengaluru")
@@ -116,6 +117,7 @@ class CartItemTable(Base):
     dish_id = Column(String(16), ForeignKey("dishes.id", ondelete="CASCADE"), nullable=False)
     quantity = Column(Integer, nullable=False, default=1)
     unit_price = Column(Float, nullable=False)
+    member_label = Column(String(80), nullable=True)
     created_at = Column(String(64), nullable=False)
 
 
@@ -135,6 +137,7 @@ class OrderConfirmationTable(Base):
     total = Column(Float, nullable=False)
     eta_minutes = Column(Integer, nullable=False)
     requires_over_2000_ack = Column(Integer, nullable=False, default=0)
+    over_2000_acknowledged_at = Column(String(64), nullable=True)
     expires_at = Column(String(64), nullable=False)
     consumed_at = Column(String(64), nullable=True)
     invalidated_at = Column(String(64), nullable=True)
@@ -175,6 +178,8 @@ class OrderItemTable(Base):
     quantity = Column(Integer, nullable=False)
     unit_price = Column(Float, nullable=False)
     line_total = Column(Float, nullable=False)
+    veg_type = Column(String(20), nullable=True)
+    member_label = Column(String(80), nullable=True)
 
 
 class OrderStatusHistoryTable(Base):

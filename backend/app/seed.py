@@ -2,7 +2,6 @@ import json
 from pathlib import Path
 from typing import Any
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from app.config import ROOT_DIR
 from app.db_models import DishTable, RestaurantTable
 
@@ -10,18 +9,14 @@ from app.db_models import DishTable, RestaurantTable
 def _upsert_ignore(conn: Any, table, rows: list[dict[str, Any]]) -> None:
     if not rows:
         return
-    dialect = getattr(conn, "dialect_name", "sqlite")
-    if dialect == "postgresql":
-        stmt = pg_insert(table).values(rows).on_conflict_do_nothing(index_elements=["id"])
-    else:
-        stmt = sqlite_insert(table).values(rows).on_conflict_do_nothing(index_elements=["id"])
+    stmt = pg_insert(table).values(rows).on_conflict_do_nothing(index_elements=["id"])
     conn.execute(stmt)
 
 
 def seed_database(conn: Any, data_dir: Path | None = None) -> dict[str, int]:
     """
     Idempotently seed all 120 restaurants (R001-R120) and 3,000 dishes (D0001-D3000)
-    on both PostgreSQL and SQLite without creating duplicates.
+    into PostgreSQL without creating duplicates.
     """
     base = data_dir or ROOT_DIR
     if data_dir is None:

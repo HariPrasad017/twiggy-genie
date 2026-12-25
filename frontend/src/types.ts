@@ -1,10 +1,12 @@
 export type DietType = "veg" | "nonveg" | "jain" | "eggetarian";
+export type OrderingModeType = "individual" | "mixed";
 
 export interface UserProfile {
   user_id: string;
   email: string;
   name: string;
   diet: DietType;
+  ordering_mode: OrderingModeType;
   allergens: string[];
   city: string;
   delivery_address: string;
@@ -64,6 +66,7 @@ export interface CartItem {
   quantity: number;
   unit_price: number;
   line_total: number;
+  member_label?: string | null;
 }
 
 export interface Cart {
@@ -101,6 +104,8 @@ export interface OrderItem {
   quantity: number;
   unit_price: number;
   line_total: number;
+  veg_type?: string | null;
+  member_label?: string | null;
 }
 
 export interface OrderStatusEvent {
@@ -150,11 +155,46 @@ export interface RecommendedDish {
   estimated_eta_minutes?: number | null;
 }
 
+export type PresentationType =
+  | "restaurant_recommendations"
+  | "dish_recommendations"
+  | "restaurant_menu"
+  | "category_summary"
+  | "cart_summary"
+  | "order_preview"
+  | "order_tracking"
+  | "clarification"
+  | "general";
+
+export interface AppliedFilters {
+  city?: string | null;
+  diet?: string | null;
+  diet_source?: "request" | "saved_profile" | null;
+  allergens_excluded?: string[];
+  allergens_requested?: string[];
+  allergens_from_profile?: string[];
+  max_price?: number | null;
+  budget_source?: "request" | "saved_profile" | null;
+  cuisine?: string | null;
+  spice_preference?: string | null;
+}
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  created_at?: string;
+  presentation?: PresentationType;
   tool_calls?: ToolCallTrace[];
   recommended_dishes?: RecommendedDish[];
+  recommended_restaurants?: Restaurant[];
+  applied_filters?: AppliedFilters;
   provider?: string;
 }

@@ -10,6 +10,7 @@ import { RestaurantExplorer } from "./components/RestaurantExplorer";
 import { SafetyProfileCard } from "./components/SafetyProfileCard";
 import { NavSection } from "./components/SidebarNavigation";
 import { LoadingState } from "./components/ui/LoadingState";
+import { ConversationProvider } from "./context/ConversationContext";
 import { Cart, Order, UserProfile } from "./types";
 
 const TOKEN_STORAGE_KEY = "twiggy_genie_token";
@@ -121,15 +122,23 @@ export default function App() {
   ) : undefined;
 
   return (
-    <AppShell
-      profile={profile}
-      activeSection={activeSection}
-      onSelectSection={setActiveSection}
-      cartCount={cart?.item_count || 0}
-      activeOrdersCount={activeOrdersCount}
-      onLogout={() => handleLogout()}
-      rightPanel={rightPanel}
+    <ConversationProvider
+      token={token}
+      onCartOrOrderChanged={refreshAll}
+      onOrderingModeChanged={(mode) => {
+        setProfile((prev) => (prev ? { ...prev, ordering_mode: mode } : prev));
+        refreshAll();
+      }}
     >
+      <AppShell
+        profile={profile}
+        activeSection={activeSection}
+        onSelectSection={setActiveSection}
+        cartCount={cart?.item_count || 0}
+        activeOrdersCount={activeOrdersCount}
+        onLogout={() => handleLogout()}
+        rightPanel={rightPanel}
+      >
       {activeSection === "overview" && (
         <OverviewDashboard
           token={token}
@@ -152,6 +161,11 @@ export default function App() {
       {activeSection === "assistant" && (
         <GenieChat
           token={token}
+          orderingMode={profile.ordering_mode || "individual"}
+          onOrderingModeChanged={(mode) => {
+            setProfile((prev) => (prev ? { ...prev, ordering_mode: mode } : prev));
+            refreshAll();
+          }}
           onCartOrOrderChanged={refreshAll}
           initialPrompt={pendingGeniePrompt}
           onConsumeInitialPrompt={() => setPendingGeniePrompt(null)}
@@ -196,6 +210,7 @@ export default function App() {
           }}
         />
       )}
-    </AppShell>
+      </AppShell>
+    </ConversationProvider>
   );
 }

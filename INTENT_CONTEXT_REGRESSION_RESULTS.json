@@ -1,0 +1,43 @@
+{
+  "audit_date": "2026-12-25",
+  "postgresql_version": "PostgreSQL 16.16 on x86_64-pc-linux-musl",
+  "dev_database": "twiggy_genie",
+  "test_database": "twiggy_genie_test",
+  "sqlite_used": false,
+  "pytest_result": "120 passed, 0 failed, 1 warning in 40.28s",
+  "official_eval_result": {
+    "total_intents": 40,
+    "successful_tasks": 39,
+    "task_success_rate": 97.5,
+    "constraint_violations": 0,
+    "allergen_violations": 0,
+    "diet_violations": 0,
+    "budget_violations": 0,
+    "confirmation_violations": 0,
+    "unsolicited_cart_mutations": 0,
+    "average_mcp_tool_calls": 2.38,
+    "average_latency_ms": 102.59,
+    "provider": "deterministic_fallback"
+  },
+  "frontend_build": "tsc -b && vite build passed (1847 modules, 4.23s)",
+  "regression_scenarios": [
+    {
+      "id": "IC-01",
+      "scenario": "Chennai nonveg + peanut + ₹500 -> 'I just want the meals, not the restaurant detail.' -> 'why are you suggesting me veg?' -> 'Nonveg.'",
+      "result": "PASS",
+      "evidence": "Zero veg dishes leaked; Turn 3 returned CLARIFICATION explaining active context without flipping diet to veg; Turn 4 returned only nonveg dishes <= ₹500 in Chennai excluding peanuts."
+    },
+    {
+      "id": "IC-02",
+      "scenario": "'Find spicy chicken under ₹500.' -> 'Exclude biryani.' -> 'Show the second one.' -> 'Is that restaurant open?' -> 'Add that dish.' -> 'Show my cart.'",
+      "result": "PASS",
+      "evidence": "Biryani excluded without empty dish_keywords conflict; second dish (D0437) resolved and added accurately instead of first dish (D0430); restaurant open status returned."
+    },
+    {
+      "id": "IC-03",
+      "scenario": "'Suggest nonvegetarian males under 500' typo & dish-restaurant ID association",
+      "result": "PASS",
+      "evidence": "Normalized 'nonvegetarian' -> nonveg and 'males' -> meals; every dish card matched its exact get_menu restaurant_id and restaurant_name."
+    }
+  ]
+}

@@ -29,10 +29,7 @@ class Settings(BaseModel):
     ENV: str = os.getenv("ENV", "development")
     DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
 
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        f"sqlite:///{(ROOT_DIR / 'twiggy_genie.db').as_posix()}",
-    )
+    DATABASE_URL: str = Field(default_factory=lambda: os.getenv("DATABASE_URL", ""))
 
     JWT_SECRET: str = os.getenv("JWT_SECRET", "twiggy-genie-dev-secret-change-in-production")
     JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")

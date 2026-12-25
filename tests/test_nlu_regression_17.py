@@ -47,11 +47,15 @@ def test_02_south_indian_dishes_cuisine_discovery(server_url):
 
 
 def test_03_meat_categories_food_category_discovery(server_url):
-    # Non-veg user sees real meat/nonveg categories; veg user gets safe dietary explanation
+    # Non-veg user sees grounded Bengaluru meat/nonveg category summary (no dish cards);
+    # veg user gets safe dietary explanation.
     t_nv = _eval_token(server_url, diet="nonveg", city="Bengaluru", budget=800)
     res_nv = _chat(server_url, t_nv, "Meat categories")
     assert res_nv["intent"] == "FOOD_CATEGORY_DISCOVERY"
-    assert len(res_nv["recommended_dishes"]) >= 1
+    assert res_nv["presentation"] == "category_summary"
+    assert (res_nv.get("recommended_dishes") or []) == []
+    assert "chicken" in res_nv["reply"].lower()
+    assert "currently unavailable in bengaluru" in res_nv["reply"].lower()
     assert _cart(server_url, t_nv)["item_count"] == 0
 
     t_v = _eval_token(server_url, diet="veg", city="Bengaluru", budget=800)

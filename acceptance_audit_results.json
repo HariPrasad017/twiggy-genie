@@ -1,0 +1,65 @@
+{
+  "audit_date": "2026-12-25",
+  "postgresql_version": "PostgreSQL 16.16 on x86_64-pc-linux-musl",
+  "dev_database": "twiggy_genie",
+  "test_database": "twiggy_genie_test",
+  "sqlite_used": false,
+  "results": [
+    {
+      "phase": "Database Safety & Isolation",
+      "test_id": "DB-01",
+      "description": "Development DB counts before/after audit",
+      "result": "PASS",
+      "evidence": "twiggy_genie preserved: 120 restaurants, 3,000 dishes, 15 tables"
+    },
+    {
+      "phase": "Backend Regression Suite",
+      "test_id": "PYTEST-01",
+      "description": "Complete 117-test suite against PostgreSQL 16.16 twiggy_genie_test",
+      "result": "PASS",
+      "evidence": "117 passed, 0 failed, 1 warning in 52.94s (includes Auth, Password Reset, Commerce, Official MCP SDK, NLU, Context Manager, Security/Adversarial, Groq Diagnostics, LangGraph)"
+    },
+    {
+      "phase": "Official 40-Intent Evaluation",
+      "test_id": "EVAL-01",
+      "description": "scripts/run_evals.py (deterministic fallback) on PostgreSQL twiggy_genie_test",
+      "result": "PASS",
+      "evidence": "39/40 (97.5%), 0 constraint/allergen/diet/budget/confirmation violations, 0 unsolicited cart mutations, 2.38 avg MCP tool calls, 103.83 ms avg latency; saved to official_eval_report.json"
+    },
+    {
+      "phase": "Frontend Build",
+      "test_id": "FE-01",
+      "description": "tsc -b && vite build (Vite 6.4.6)",
+      "result": "PASS",
+      "evidence": "1847 modules transformed, built in 4.11s"
+    },
+    {
+      "phase": "MCP Official SDK",
+      "test_id": "MCP-01",
+      "description": "All 8 MCP tools over Streamable HTTP /mcp via official mcp Python SDK",
+      "result": "PASS",
+      "evidence": "test_official_mcp_python_sdk_streamable_http and test_mcp_full_8_tool_ordering_flow passed against PostgreSQL twiggy_genie_test"
+    },
+    {
+      "phase": "Live Browser & Microphone QA",
+      "test_id": "UI-01",
+      "description": "Interactive browser clicking, STT microphone, TTS playback, visual Light/Dark mode check",
+      "result": "NOT VERIFIED",
+      "evidence": "Browser automation and microphone hardware are unavailable in this environment"
+    },
+    {
+      "phase": "Live Groq Evaluation",
+      "test_id": "LLM-01",
+      "description": "Live openai/gpt-oss-120b 40-intent evaluation",
+      "result": "NOT VERIFIED",
+      "evidence": "Eval ran in deterministic fallback mode to avoid exhausting the shared 8,000 TPM quota"
+    },
+    {
+      "phase": "Live SMTP Delivery",
+      "test_id": "SMTP-01",
+      "description": "Actual email delivery via SMTP",
+      "result": "NOT VERIFIED",
+      "evidence": "No SMTP credentials configured; dev outbox and safe fallback verified"
+    }
+  ]
+}

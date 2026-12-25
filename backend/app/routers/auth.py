@@ -35,6 +35,7 @@ def _to_profile_response(user: User) -> ProfileResponse:
         email=user.email,
         name=user.name,
         diet=user.profile.diet,  # type: ignore[arg-type]
+        ordering_mode=getattr(user.profile, "ordering_mode", "individual"),  # type: ignore[arg-type]
         allergens=user.profile.allergens,
         city=user.profile.city,
         delivery_address=user.profile.delivery_address,

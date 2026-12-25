@@ -1,9 +1,16 @@
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
-import tempfile
+import os
+import pytest
 import requests
 from app.database import db_session, init_db, normalize_database_url
 from app.seed import seed_database
+
+
+def _test_pg_url() -> str:
+    url = os.environ["TEST_DATABASE_URL"]
+    with db_session(url) as conn:
+        assert conn.execute("SELECT current_database() AS db").fetchone()["db"] == "twiggy_genie_test"
+    return url
 
 
 def test_normalize_database_url_postgres_and_neon():
@@ -11,12 +18,14 @@ def test_normalize_database_url_postgres_and_neon():
     assert normalize_database_url("postgresql://u:p@ep-xyz.neon.tech/neondb?sslmode=require") == (
         "postgresql+psycopg2://u:p@ep-xyz.neon.tech/neondb?sslmode=require"
     )
-    assert normalize_database_url("sqlite:///./local.db") == "sqlite:///./local.db"
+    with pytest.raises(ValueError, match="PostgreSQL-only"):
+        normalize_database_url("sqlite:///./local.db")
+    with pytest.raises(ValueError, match="DATABASE_URL is required"):
+        normalize_database_url("")
 
 
 def test_idempotent_seeding_preserves_ids_closed_and_injections():
-    tmp = tempfile.mkdtemp(prefix="twiggy_seed_test_")
-    url = f"sqlite:///{(Path(tmp) / 'seed.db').as_posix()}"
+    url = _test_pg_url()
     init_db(url)
     with db_session(url) as conn:
         first = seed_database(conn)
@@ -35,21 +44,21 @@ def test_idempotent_seeding_preserves_ids_closed_and_injections():
 
 
 def test_transaction_rollback_leaves_no_partial_state():
-    tmp = tempfile.mkdtemp(prefix="twiggy_rollback_test_")
-    url = f"sqlite:///{(Path(tmp) / 'rb.db').as_posix()}"
+    url = _test_pg_url()
     init_db(url)
+    rb_id = "u-rb-pg-rollback-check"
     try:
         with db_session(url) as conn:
             conn.execute(
                 "INSERT INTO users (id, email, name, password_hash, is_eval, token_version, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)",
-                ("u-rb", "rb@example.com", "RB", "hash", 0, "2026-01-01T00:00:00+00:00"),
+                (rb_id, "rb-pg-check@example.com", "RB", "hash", 0, "2026-01-01T00:00:00+00:00"),
             )
             raise RuntimeError("Force rollback")
     except RuntimeError:
         pass
 
     with db_session(url) as conn:
-        row = conn.execute("SELECT id FROM users WHERE id = ?", ("u-rb",)).fetchone()
+        row = conn.execute("SELECT id FROM users WHERE id = ?", (rb_id,)).fetchone()
         assert row is None
 
 

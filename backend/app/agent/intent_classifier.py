@@ -21,6 +21,7 @@ class AgentIntent(str, Enum):
     ORDER_CONFIRMATION = "ORDER_CONFIRMATION"
     ORDER_TRACKING = "ORDER_TRACKING"
     ORDER_CANCELLATION = "ORDER_CANCELLATION"
+    BUDGET_UPDATE = "BUDGET_UPDATE"
     CLARIFICATION = "CLARIFICATION"
     GENERAL_CONVERSATION = "GENERAL_CONVERSATION"
 
@@ -59,6 +60,7 @@ ALLOWED_TOOLS_BY_INTENT: dict[AgentIntent, set[str]] = {
     AgentIntent.ORDER_CONFIRMATION: {"place_order", "view_cart"},
     AgentIntent.ORDER_TRACKING: {"track_order"},
     AgentIntent.ORDER_CANCELLATION: {"cancel_order"},
+    AgentIntent.BUDGET_UPDATE: set(),
     AgentIntent.CLARIFICATION: set(),
     AgentIntent.GENERAL_CONVERSATION: set(),
 }

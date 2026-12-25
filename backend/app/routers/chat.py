@@ -1,6 +1,7 @@
 import json
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
+from app.agent.context_manager import reconstruct_message_presentation
 from app.agent.genie_agent import run_agent_turn, stream_agent_turn
 from app.database import DBConnection, get_db
 from app.models import User
@@ -72,16 +73,20 @@ def get_conversation_messages(
     if not conv:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found.")
     rows = conn.execute(
-        "SELECT id, role, content, tool_calls, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at ASC",
+        "SELECT id, role, content, tool_calls, created_at FROM messages WHERE conversation_id = ? ORDER BY created_at ASC, id ASC",
         (conversation_id,),
     ).fetchall()
-    return [
-        {
+    out = []
+    for r in rows:
+        tcs = json.loads(r["tool_calls"] or "[]")
+        item: dict = {
             "id": r["id"],
             "role": r["role"],
             "content": r["content"],
-            "tool_calls": json.loads(r["tool_calls"] or "[]"),
+            "tool_calls": tcs,
             "created_at": r["created_at"],
         }
-        for r in rows
-    ]
+        if r["role"] == "assistant":
+            item.update(reconstruct_message_presentation(r["content"] or "", tcs))
+        out.append(item)
+    return out
