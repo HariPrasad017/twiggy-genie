@@ -24,3 +24,6 @@ htmlcov/
 .mypy_cache/
 
 !**/.env.example
+
+# Local submission backups
+submission-backup-*/
