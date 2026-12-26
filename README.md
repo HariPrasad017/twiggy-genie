@@ -1,5 +1,15 @@
 # Twiggy Genie
 
+<!-- TWIGGY-GENIE-LIVE-DEMO -->
+## Live Demo
+
+- **Frontend:** https://twiggy-genie-kappa-ten.vercel.app/
+- **Backend:** https://twiggy-genie-hari-03.indiasouthcentral.cloudapp.azure.com
+- **Health:** https://twiggy-genie-hari-03.indiasouthcentral.cloudapp.azure.com/health
+- **MCP:** https://twiggy-genie-hari-03.indiasouthcentral.cloudapp.azure.com/mcp
+
+The frontend is hosted on Vercel and the backend on an Azure virtual machine. Production secrets and credentials are maintained outside this public repository.
+
 **An intelligent, safety-first conversational food-commerce platform powered by LangGraph, MCP (Model Context Protocol), FastAPI, PostgreSQL, and React.**
 
 [![Backend](https://img.shields.io/badge/Backend-FastAPI%20%7C%20PostgreSQL%2016-27845B)](#technology-stack)
@@ -581,3 +591,15 @@ The project also demonstrates an end-to-end deployment workflow, with the React 
 **[🚀 Explore the Live Twiggy Genie Application](https://twiggy-genie-kappa-ten.vercel.app/)**
 
 **[View the GitHub Repository](https://github.com/HariPrasad017/twiggy-genie)**
+<!-- TWIGGY-GENIE-AI-DISCLOSURE -->
+## AI Usage and Development Transparency
+
+ChatGPT and Antigravity were used as development aids for architecture discussions, implementation assistance, debugging, testing, and documentation. The developer directed the development process, reviewed and integrated the resulting work, tested the application, and is responsible for understanding and explaining the submitted implementation.
+
+## Evaluator Access
+
+Evaluators can register through the application's Sign Up flow. No shared production passwords or private credentials are published in this repository. If pre-created credentials are required, they should be supplied through the contest's designated private channel.
+
+## Deployment Scope
+
+The application uses a project-managed restaurant and dish dataset and a simulated food-commerce workflow. It does not claim direct integration with live restaurant inventory, payment gateways, or third-party delivery networks.

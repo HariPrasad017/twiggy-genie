@@ -1,0 +1,15 @@
+title = "Twiggy Genie Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic Groq credentials used only in the historical log-redaction test."
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+paths = ['''tests/test_groq_error_diagnostics\.py''']
+regexes = [
+    '''^gsk_super_secret_test_token_123456$''',
+    '''^gsk_echoed_secret_987654321$''',
+    '''^gsk_test_dummy_key$'''
+]
